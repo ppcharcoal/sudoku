@@ -39,6 +39,11 @@ assert.deepStrictEqual(ids({ beaten: [0, 0, 0, 0, 0], flawless: [0, 0, 0, 0, 0],
 assert.deepStrictEqual(ids({ beaten: [0, 0, 1, 0, 0], flawless: [0, 0, 1, 0, 0], best: 0 }), ['beat2', 'clean2', 'rank0']);
 assert.strictEqual(ids({ beaten: [20, 20, 20, 20, 20], flawless: [1, 1, 1, 1, 1], best: 4 }).length, 18);
 assert(!ids({ beaten: [49, 0, 0, 0, 0], flawless: [0, 0, 0, 0, 0], best: 1 }).includes('total50'));
+const open = b => [0, 1, 2, 3, 4].filter(i => E.unlocked(b, i));
+assert.deepStrictEqual(open([0, 0, 0, 0, 0]), [0]);
+assert.deepStrictEqual(open([1, 0, 0, 0, 0]), [0, 1]);
+assert.deepStrictEqual(open([3, 1, 1, 0, 0]), [0, 1, 2, 3]);
+assert.deepStrictEqual(open([0, 0, 1, 0, 0]), [0, 1, 2, 3], 'older saves keep what they already beat');
 // Accents stay readable as text on tiles and under a number, in both themes
 const lum = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0);
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };

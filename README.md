@@ -4,11 +4,11 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline, needs
 
 **[Download sudoku.apk](https://github.com/ppcharcoal/sudoku/raw/main/sudoku.apk)**. Open it on your phone and allow installs from your browser when Android asks.
 
-![Difficulty map, dropping a tile, profile and ranks](docs/screens.png)
+![Menu, camera swinging onto the board, dropping a tile, achievements](docs/screens.png)
 
 ## Playing
 
-- Pick a difficulty on the map and press Play.
+- Press New game and pick a difficulty. Each one opens when you beat the one before it.
 - Drag a number tile from its stack onto the board. The outline shows the hole it will fall into.
 - A wrong number rattles, hops back to its stack and counts as one mistake.
 - Tap a number to highlight it on the board. Turn on Notes to drop pencil marks instead.
@@ -48,11 +48,11 @@ Each of the 18 achievements unlocks an accent color or a profile picture frame. 
 |---|---|
 | Beat Easy, Medium, Hard, Expert, Master | Green, Blue, Orange, Purple, Red |
 | Beat 10, 50, 100 puzzles | Teal, Pink, Yellow |
-| Beat Easy, Medium, Hard, Expert, Master without mistakes | Beads, Spikes, Square, Gear, Crown frame |
+| Beat Easy, Medium, Hard, Expert, Master without mistakes | Circle, Triangle, Square, Pentagon, Star frame |
 | Reach each rank (Bronze needs one win) | Frame in that rank's metal |
 
 ## Building
 
-`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`. Tests: `node tests/engine.test.js` and `node tests/ui.test.js` (needs Playwright).
+`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`, and the 3D menu board in `scene.js`. Tests: `node tests/engine.test.js` and `node tests/ui.test.js` (needs Playwright).
 
 The font is [Overpass](FONT-LICENSE.txt), under the SIL Open Font License.

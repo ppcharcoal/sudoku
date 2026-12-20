@@ -219,8 +219,8 @@
       accent: ACCENTS[i + 1].id, art: ['shape', i], now: function (s) { return s.beaten[i]; }, goal: 1 });
   });
   DIFFS.forEach(function (d, i) {
-    FRAMES.push({ id: 'line' + i, name: ['Beads', 'Spikes', 'Square', 'Gear', 'Crown'][i] });
-    ACHS.push({ id: 'clean' + i, group: 'No mistakes', name: 'Flawless ' + d.name, how: 'Beat ' + (i === 0 || i === 3 ? 'an ' : 'a ') + d.name + ' puzzle without mistakes',
+    FRAMES.push({ id: 'line' + i, name: ['Circle', 'Triangle', 'Square', 'Pentagon', 'Star'][i] });
+    ACHS.push({ id: 'clean' + i, group: 'No mistakes', name: 'Flawless ' + d.name, how: 'Beat ' + d.name + ' with no mistakes',
       frame: 'line' + i, art: ['clean', i], now: function (s) { return s.flawless[i]; }, goal: 1 });
   });
   [10, 50, 100].forEach(function (n, i) {
@@ -232,10 +232,12 @@
     ACHS.push({ id: 'rank' + i, group: 'Ranks', name: r.name, how: i ? 'Reach ' + r.name : 'Beat your first puzzle',
       frame: 'rank' + i, art: ['badge', i], now: function (s) { return total(s) && s.best >= i ? 1 : 0; }, goal: 1 });
   });
+  /* A difficulty opens once the one before it has been beaten. Beating a harder one keeps the easier ones open. */
+  function unlocked(beaten, i) { return i === 0 || beaten.slice(i - 1).some(function (n) { return n > 0; }); }
   function earned(s) { return ACHS.filter(function (a) { return a.now(s) >= a.goal; }); }
 
   var api = {
-    ACCENTS: ACCENTS, FRAMES: FRAMES, ACHS: ACHS, earned: earned, total: total,
+    ACCENTS: ACCENTS, FRAMES: FRAMES, ACHS: ACHS, earned: earned, total: total, unlocked: unlocked,
     DIFFS: DIFFS, RANKS: RANKS, WINDOW: WINDOW, ROW: ROW, COL: COL, BOX: BOX, PEERS: PEERS, UNITS: UNITS,
     generate: generate, countSolutions: countSolutions, grade: grade,
     score: score, elo: elo, rankOf: rankOf, levelOf: levelOf

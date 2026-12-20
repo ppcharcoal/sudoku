@@ -78,9 +78,8 @@
     return s + '<polygon class="t-top" points="' + pts(p) + '" ' + a + '/>';
   }
   function shape(k) { return svg('0 0 48 48', token(k, 14, 24, 22, 5, 4), 'art token'); }
-  function clean(k, accent) {                 // the station on a raised seal
-    var p = ring(12, 23, 0, 24, 22, 18.5);
-    return svg('0 0 48 48', side(p, 4, shade(accent, -0.55)) + peak(p, 24, 22, accent) + token(k, 8.5, 24, 22, 3.5, 2), 'art token');
+  function clean(k) {                         // the same station with a tick
+    return svg('0 0 48 48', token(k, 14, 24, 22, 5, 4) + '<circle class="t-tick" cx="38" cy="37" r="8.5" stroke-width="3"/><path class="t-check" d="m34.400 37.200 2.600 2.600 4.800-5.200" stroke-width="2.600"/>', 'art token');
   }
 
   /* Frames surround a round picture of radius 33 in a 100 x 100 box. Rank frames are metal,
@@ -97,29 +96,24 @@
       if (n === 3) return base(ring(8, 49, 0, c, c, 39)) + rim(38, pale);
       return base(ring(8, 48, 22.5, c, c)) + rim(38, shade(m, 0.5));
     }
-    if (n === 0) {                            // beads
-      s = base(ring(60, 38, 0, c, c));
-      ring(14, 41, 0, c, c).forEach(function (q) {
-        s += side(ring(16, 7, 0, q[0], q[1]), 3, dark) + bevel(ring(16, 7, 0, q[0], q[1]), ring(16, 3, 0, q[0] - 1, q[1] - 1), m, 0.5) + poly(ring(16, 3, 0, q[0] - 1, q[1] - 1), shade(m, 0.45));
-      });
-      return s + rim(36, pale);
+    // The difficulty's shape with round corners: a small core shape grown evenly on all sides.
+    var spec = [[40, 0, 42], [3, 22, 28], [4, 31, 17], [5, 34, 13], [5, 0, 8]][n], turn = n === 2 ? 45 : 0;
+    var core = n === 4 ? ring(5, 43, 0, c, c, 25) : n ? ring(spec[0], spec[1], turn, c, c) : [[c, c]];
+    var edge = round(core, spec[2]), inner = round(core, spec[2] - 3.5);
+    return poly(edge.map(function (q) { return [q[0] + 3, q[1] + 7]; }), '#000', 'opacity=".16"') + side(edge, 4, dark) + bevel(edge, inner, m, 0.45) + poly(inner, m) + rim(36, pale);
+  }
+  function round(core, r) {                   // farthest reach of circles of radius r around the core, per direction
+    var out = [];
+    for (var i = 0; i < 120; i++) {
+      var a = i * Math.PI / 60, x = Math.cos(a), y = Math.sin(a), far = 0;
+      for (var e = 0; e < core.length; e++) for (var s = 0; s < 12; s++) {
+        var p = core[e], q = core[(e + 1) % core.length], px = p[0] + (q[0] - p[0]) * s / 12 - 50, py = p[1] + (q[1] - p[1]) * s / 12 - 50;
+        var along = px * x + py * y, off = px * y - py * x, h = r * r - off * off;
+        if (h >= 0) far = Math.max(far, along + Math.sqrt(h));
+      }
+      out.push([50 + x * far, 50 + y * far]);
     }
-    if (n === 1) return base(ring(12, 49, 0, c, c, 37)) + rim(38, pale);                       // spikes
-    if (n === 2) return base([[5, 5], [95, 5], [95, 95], [5, 95]]) + rim(39, pale);             // picture frame
-    if (n === 3) {                            // gear
-      var teeth = [];
-      for (i = 0; i < 10; i++) [[-11, 40], [-7, 49], [7, 49], [11, 40]].forEach(function (t) {
-        var a = (i * 36 + t[0] - 90) * Math.PI / 180; teeth.push([c + Math.cos(a) * t[1], c + Math.sin(a) * t[1]]);
-      });
-      return base(teeth) + rim(38, pale);
-    }
-    var crown = [[27, 24], [22, 5], [37, 13], [50, -3], [63, 13], [78, 5], [73, 24]], gold = shade(m, 0.2);   // crown
-    s = base(ring(60, 42, 0, c, c)) + rim(42, m) + side(crown, 4, dark) + poly(crown, gold) +
-      poly([[50, -3], [63, 13], [78, 5], [73, 24], [50, 24]], shade(gold, -0.2)) + poly([[27, 24], [26, 18], [74, 18], [73, 24]], pale);
-    [[22, 5], [50, -1], [78, 5]].forEach(function (q) {
-      s += side(ring(16, 5, 0, q[0], q[1]), 2, dark) + poly(ring(16, 5, 0, q[0], q[1]), shade(m, 0.4)) + poly(ring(12, 2, 0, q[0] - 1.2, q[1] - 1.2), shade(m, 0.75));
-    });
-    return s;
+    return out;
   }
   function framed(id, accent) { return svg('-4 -4 108 108', id === 'none' ? '<circle class="t-none" cx="50" cy="50" r="33"/>' : frame(id, accent), 'art frame'); }
 

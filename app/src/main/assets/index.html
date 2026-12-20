@@ -16,11 +16,13 @@
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 1-4.500L16.500 4l3.500 3.500L8.500 19 4 20Zm10-13.500 3.500 3.500"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
-    <symbol id="i-play" viewBox="0 0 24 24"><path d="M4 18h7l7-7V6"/><circle cx="4" cy="18" r="2.200"/><circle cx="18" cy="5" r="2.200"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500v15L19.500 12 7 4.500Z"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.500 2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8L12 3.500Z"/></symbol>
     <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></symbol>
   </defs>
 </svg>
+
+<canvas id="scene" aria-hidden="true"></canvas>
 
 <!-- Play -->
 <main id="play" class="screen tabbed">
@@ -28,10 +30,10 @@
     <h1>Sudoku</h1>
     <button id="toProfile" class="mini"><span id="miniLevel"></span><span class="pic" id="miniPic"></span></button>
   </header>
-  <div class="map" id="map"></div>
+  <div id="stage" class="stage"></div>
   <div class="actions">
     <button id="resume" class="btn primary two"><span>Continue</span><small id="resumeInfo"></small></button>
-    <button id="start" class="btn two"><span id="startText"></span><small id="startInfo"></small></button>
+    <button id="newGame" class="btn">New game</button>
   </div>
 </main>
 
@@ -103,10 +105,10 @@
 <div id="toast" role="status"></div>
 <div id="backdrop" hidden></div>
 
-<section id="sheet-replace" class="sheet" role="dialog" aria-label="Replace paused game" hidden>
-  <h2 id="replaceText"></h2>
-  <button id="replaceYes" class="btn primary"></button>
-  <button id="replaceNo" class="btn">Keep paused game</button>
+<section id="sheet-new" class="sheet" role="dialog" aria-label="New game" hidden>
+  <h2>New game</h2>
+  <p id="replaceNote" class="note"></p>
+  <div id="levels" class="list"></div>
 </section>
 
 <section id="sheet-result" class="sheet" role="dialog" aria-label="Result" hidden>
@@ -126,6 +128,7 @@
 
 <script src="engine.js"></script>
 <script src="art.js"></script>
+<script src="scene.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

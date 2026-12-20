@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var E = window.Engine, A = window.Art, native = window.Android || null;
+  var E = window.Engine, A = window.Art, Scene = window.Scene, native = window.Android || null;
   var $ = function (id) { return document.getElementById(id); };
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function el(tag, cls, text) {
@@ -21,7 +21,7 @@
   }
 
   var S = {
-    name: 'Player', avatar: 0, theme: null, accent: 'mono', frame: 'none', pick: 0,
+    name: 'Player', avatar: 0, theme: null, accent: 'mono', frame: 'none',
     xp: 0, beaten: [0, 0, 0, 0, 0], flawless: null, best: 0, got: [], fresh: 0, played: 0, history: [], game: null
   };
   var photo = load('photo') || '';
@@ -72,6 +72,9 @@
     st.setProperty('--accent-side', sideOf(hex));
     st.setProperty('--on-accent', d ? '#141414' : '#ffffff');
     st.setProperty('--tint', 'rgba(' + rgb + ',' + (d ? 0.2 : S.accent === 'mono' ? 0.13 : 0.2) + ')');
+    var css = getComputedStyle(document.documentElement), v = function (n) { return css.getPropertyValue('--' + n).trim(); };
+    Scene.colors({ ink: v('ink'), accent: hex, slab: v('slab'), slabSide: v('slab-side'), hole: v('hole'), wall: d ? '#060606' : '#8f8f8f',
+      fixed: v('fixed'), tile: v('tile'), side: v('tile-side'), shade: v('shade') });
     if (native) native.bars(d);
   }
 
@@ -84,62 +87,38 @@
     else i.appendChild(el('span', '', (Array.from(S.name.trim())[0] || 'P').toUpperCase())).style.paddingTop = '.14em';
   }
 
-  /* ---------- play tab: the five difficulties as stops on a line ---------- */
-  var STOPS = [[46, 300, 46, 342], [164, 300, 164, 342], [256, 208, 220, 214], [142, 130, 142, 173], [282, 42, 282, 85]];
-  var ROUTE = 'M46 300H178Q190 300 198 292L247 243Q256 234 256 222V192Q256 181 248 173L213 139Q204 130 192 130H92Q80 130 72 122L66 116Q58 108 58 96V76Q58 64 66 56L72 50Q80 42 92 42H282';
-  var path, stopAt, train, trainPos = 0, trainRun = 0;
-  function buildMap() {
-    var s = '<svg viewBox="4 10 328 348"><path class="river" d="M-600 214H56L150 308V900"/><path class="river" d="M900 130H330L190 -10V-600"/>' +
-      '<path class="under-line" transform="translate(0 5)" d="' + ROUTE + '"/><path class="track" d="' + ROUTE + '"/><path class="done" d="' + ROUTE + '"/>';
-    E.DIFFS.forEach(function (d, i) {
-      var p = STOPS[i];
-      s += '<g class="stop" data-i="' + i + '" role="button" tabindex="0" aria-label="' + d.name + '"><rect x="' + (p[0] - 46) + '" y="' + (p[1] - 32) + '" width="92" height="82" fill="transparent"/>' +
-        A.token(i, 16, p[0], p[1], 6, 6) + '<text x="' + p[2] + '" y="' + p[3] + '" text-anchor="' + (i === 2 ? 'end' : 'middle') + '">' + d.name + '</text></g>';
-    });
-    $('map').innerHTML = s + '<g class="train"><rect class="ts" x="-15" y="-5" width="30" height="18" rx="5"/><rect x="-15" y="-9" width="30" height="18" rx="5"/></g></svg>';
-    path = $('map').querySelector('.done'); train = $('map').querySelector('.train');
-    var len = path.getTotalLength(), n = 0;
-    stopAt = STOPS.map(function (p) {           // distance along the line of each stop
-      for (; n < len; n += 1) { var q = path.getPointAtLength(n); if (Math.hypot(q.x - p[0], q.y - p[1]) < 1.2) return n; }
-      return len;
-    });
-    path.style.strokeDasharray = len + ' ' + len;
-    $('map').addEventListener('click', function (e) { var g = e.target.closest('.stop'); if (g) choose(+g.dataset.i); });
-    $('map').addEventListener('keydown', function (e) { var g = e.target.closest('.stop'); if (g && (e.key === 'Enter' || e.key === ' ')) choose(+g.dataset.i); });
-  }
-  function setTrain(at) {
-    trainPos = at;
-    var len = path.getTotalLength(), a = path.getPointAtLength(Math.max(0, at - 2)), b = path.getPointAtLength(Math.min(len, at + 2)), p = path.getPointAtLength(at);
-    train.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ') rotate(' + Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI + ')');
-    path.style.strokeDashoffset = len - at;
-  }
-  function choose(i) {
-    S.pick = i; save(); haptic('tick'); renderPlay();
-    var from = trainPos, to = stopAt[i], run = ++trainRun;
-    train.style.opacity = 1;
-    tween(calm ? 1 : 260 + Math.abs(to - from) * 0.9, function (t) {
-      if (run === trainRun) setTrain(from + (to - from) * (t < 0.5 ? 2 * t * t : 1 - Math.pow(2 - 2 * t, 2) / 2));
-    }, function () { if (run === trainRun) train.style.opacity = 0; });   // arrived: the station itself lights up
-  }
+  /* ---------- play tab ---------- */
   function renderPlay() {
-    var d = E.DIFFS[S.pick];
     $('miniLevel').textContent = 'Level ' + E.levelOf(S.xp).level;
     paintPic($('miniPic'), S.avatar, S.frame);
-    Array.prototype.forEach.call($('map').querySelectorAll('.stop'), function (g, i) {
-      g.classList.toggle('on', i === S.pick); g.setAttribute('aria-pressed', i === S.pick);
-    });
     $('resume').hidden = !S.game;
-    $('start').classList.toggle('primary', !S.game);
-    $('startText').textContent = (S.game ? 'New ' : 'Play ') + d.name;
-    $('startInfo').textContent = '+' + d.xp + ' EXP';
+    $('newGame').classList.toggle('primary', !S.game);
     if (S.game) $('resumeInfo').textContent = E.DIFFS[S.game.diff].name + ', ' + clock(S.game.ms);
+    var from = leftBoard; leftBoard = null;
+    if (from) replay($('play'), 'entering', 800);
+    Scene.menu($('stage').getBoundingClientRect(), S.game, from, G);
+  }
+  function openNew() {
+    var list = $('levels'); list.textContent = '';
+    $('replaceNote').textContent = S.game ? 'This gives up your paused ' + E.DIFFS[S.game.diff].name + ' game.' : '';
+    E.DIFFS.forEach(function (d, i) {
+      var open = E.unlocked(S.beaten, i), b = el('button', 'level' + (open ? '' : ' locked')), g = el('span', 'grow'), n = S.beaten[i];
+      g.appendChild(el('b', '', d.name));
+      g.appendChild(el('small', '', !open ? 'Beat ' + E.DIFFS[i - 1].name + ' to unlock' : n ? 'Beaten ' + n + (n === 1 ? ' time' : ' times') : 'Not beaten yet'));
+      b.appendChild(art('art-box', A.shape(i))); b.appendChild(g);
+      b.appendChild(open ? el('span', 'end', '+' + d.xp + ' EXP') : icon('i-lock'));
+      b.disabled = !open;
+      b.onclick = function () { start(i, true); };
+      list.appendChild(b);
+    });
+    open('new');
   }
 
   /* ---------- achievements tab ---------- */
   function achArt(a) {
     var k = a.art[0], v = a.art[1];
     if (k === 'count') { var b = el('span', 'art-box'); b.appendChild(el('span', 'num', v)); return b; }
-    return art('art-box', k === 'badge' ? A.badge(v) : k === 'clean' ? A.clean(v, accentHex()) : A.shape(v));
+    return art('art-box', k === 'badge' ? A.badge(v) : k === 'clean' ? A.clean(v) : A.shape(v));
   }
   function disc(accent) {
     var d = el('span', 'disc'), hex = hexOf(accent);
@@ -159,7 +138,7 @@
     list.textContent = '';
     $('awardCount').textContent = S.got.length + ' of ' + E.ACHS.length;
     E.ACHS.forEach(function (a) {
-      if (a.group !== group) { group = a.group; list.appendChild(el('h2', '', group)); box = list.appendChild(el('div')); }
+      if (a.group !== group) { group = a.group; list.appendChild(el('h2', '', group)); box = list.appendChild(el('div', 'awards')); }
       var row = el('div', 'award' + (has(a) ? ' got' : '')), g = el('span', 'grow'), r = rewardArt(a);
       g.appendChild(el('b', '', a.name));
       g.appendChild(el('small', '', has(a) ? rewardName(a) + ' unlocked' : a.goal > 1 ? a.how + ', ' + Math.min(a.now(S), a.goal) + ' so far' : a.how));
@@ -252,8 +231,7 @@
     var elo = E.elo(S.history), r = E.rankOf(elo), line = $('rankLine');
     line.textContent = '';
     E.RANKS.forEach(function (k, i) {
-      var row = el('div', i > r ? 'off' : ''), g = el('span', 'grow'), next = E.RANKS[i + 1];
-      row.style.setProperty('--fill', (i < r ? 100 : i > r || !next ? 0 : 100 * (elo - k.min) / (next.min - k.min)) + '%');
+      var row = el('div', i > r ? 'off' : i < r ? 'past' : ''), g = el('span', 'grow');
       row.appendChild(art('art-box', A.badge(i)));
       g.appendChild(el('b', '', k.name)); g.appendChild(el('small', '', i ? k.min + ' Elo' : 'Starting rank'));
       row.appendChild(g);
@@ -281,6 +259,7 @@
       b.classList.toggle('dot', b.dataset.tab === 'awards' && S.fresh > 0);
     });
     if (name !== 'profile') $(name).scrollTop = 0;
+    Scene.on(name === 'play' || (name === 'game' && entering));
     SCREENS[name]();
     last = performance.now();
   }
@@ -302,7 +281,24 @@
     $('toast').textContent = text; $('toast').classList.add('on');
     clearTimeout(toastTimer); toastTimer = setTimeout(function () { $('toast').classList.remove('on'); }, 2600);
   }
-  function toMenu() { cancelDrag(); clearTimeout(resultTimer); close(); save(); show('play'); }
+  var entering = false, leftBoard = null;         // leftBoard: where the board was when a game was left
+  function toMenu() {
+    cancelDrag(); clearTimeout(resultTimer); close(); save();
+    if (screen === 'game' && G && !entering) leftBoard = $('board').getBoundingClientRect();
+    entering = false; $('game').classList.remove('entering');
+    show('play');
+  }
+  /* Opens the game. From the menu, the camera swings down onto the board first. */
+  function enter(isNew) {
+    entering = true; $('game').classList.add('entering');
+    show('game');
+    var run = G;
+    Scene.play($('board').getBoundingClientRect(), G, isNew, function () {
+      if (!entering || run !== G) return;
+      entering = false; $('game').classList.remove('entering'); last = performance.now();
+      requestAnimationFrame(function () { if (screen === 'game') Scene.on(false); });
+    });
+  }
 
   // Android back button. Returns true when handled here.
   window.onBack = function () {
@@ -316,24 +312,20 @@
   /* ---------- game ---------- */
   var G = null, cells = [], slots = [], flying = [], ghost, sel = 0, selCell = -1, noting = false, resultTimer = 0;
 
-  function start(diff) {
+  function start(diff, fromMenu) {
+    if (!E.unlocked(S.beaten, diff)) return;
     var p = E.generate(diff);
     G = S.game = {
       diff: diff, puzzle: p.puzzle, solution: p.solution, grid: p.puzzle.slice(),
       notes: new Array(81).fill(0), ms: 0, mistakes: 0
     };
-    S.pick = diff; setTrain(stopAt[diff]);
     sel = 0; selCell = -1; noting = false;
-    save(); close(); show('game');
+    save(); close();
+    if (fromMenu) { enter(true); return; }
+    show('game');
     cells.forEach(function (c, i) { if (G.grid[i]) wave(c, 'deal', (E.ROW[i] + E.COL[i]) * 0.032, 900); });
   }
-  function resume() { G = S.game; sel = 0; selCell = -1; show('game'); }
-  function askStart() {
-    if (!S.game) { start(S.pick); return; }
-    $('replaceText').textContent = 'Give up your paused ' + E.DIFFS[S.game.diff].name + ' game?';
-    $('replaceYes').textContent = 'Start new ' + E.DIFFS[S.pick].name;
-    open('replace');
-  }
+  function resume() { G = S.game; sel = 0; selCell = -1; enter(false); }
 
   function buildGame() {
     var board = $('board'), b, i;
@@ -374,6 +366,7 @@
     st.setProperty('--tile-size', tile + 'px');
     st.setProperty('--cell', cell + 'px');
     st.setProperty('--board', cell * 9 + 40 + 'px');
+    Scene.size(cell * 9 + 40, cell);
   }
 
   function left(d) { var n = 9; for (var i = 0; i < 81; i++) if (G.grid[i] === d) n--; return n; }
@@ -449,7 +442,7 @@
   }
 
   function pickUp(e, d) {
-    if (drag || !G || G.done || sheet || (e.button && e.button > 0)) return;
+    if (drag || !G || G.done || entering || sheet || (e.button && e.button > 0)) return;
     if (left(d) - flying[d] <= 0) { if (!left(d)) { sel = sel === d ? 0 : d; selCell = -1; renderGame(); } return; }
     e.preventDefault();
     var r = slots[d].querySelector('.top').getBoundingClientRect(), node = el('div', 'held' + (noting ? ' note' : ''));
@@ -616,7 +609,8 @@
 
   function finish() {
     var d = E.DIFFS[G.diff], sec = Math.floor(G.ms / 1000), s = E.score(G.diff, sec, G.mistakes);
-    var r0 = E.rankOf(E.elo(S.history)), lv0 = E.levelOf(S.xp);
+    var r0 = E.rankOf(E.elo(S.history)), lv0 = E.levelOf(S.xp), next = E.DIFFS[G.diff + 1];
+    var opens = next && !E.unlocked(S.beaten, next.id) ? next : null;
     G.done = true;
     S.history = S.history.concat({ p: s.points, d: G.diff, t: sec, m: G.mistakes }).slice(-E.WINDOW);
     S.xp += d.xp; S.beaten[G.diff]++; if (!G.mistakes) S.flawless[G.diff]++;
@@ -635,20 +629,27 @@
     $('rXp').textContent = (up ? 'Level up! ' : '') + '+' + d.xp + ' EXP';
     $('rBar').style.width = (up ? 0 : 100 * lv0.into / lv0.need) + '%';
     $('again').textContent = 'Play another ' + d.name;
-    renderUnlocks(fresh);
+    renderUnlocks(fresh, opens);
     resultTimer = setTimeout(function () {
       haptic('win'); open('result');
       setTimeout(function () { $('rBar').style.width = 100 * lv.into / lv.need + '%'; }, 300);
     }, 1750);
   }
-  function renderUnlocks(list) {
+  function renderUnlocks(list, opens) {
     var box = $('rUnlocks'); box.textContent = '';
+    box.className = list.length || opens ? 'awards' : '';
+    if (opens) {
+      var o = el('div', 'award'), t = el('span', 'grow'), go = el('button', 'btn', 'Play');
+      t.appendChild(el('b', '', opens.name)); t.appendChild(el('small', '', 'Difficulty unlocked'));
+      go.setAttribute('aria-label', 'Play ' + opens.name); go.onclick = function () { start(opens.id); };
+      var pic = art('reward', A.shape(opens.id)); o.appendChild(pic); o.appendChild(t); o.appendChild(go); box.appendChild(o);
+    }
     list.forEach(function (a) {
       var key = a.accent ? 'accent' : 'frame', row = el('div', 'award got'), g = el('span', 'grow');
       var b = el('button', 'btn', S[key] === a[key] ? 'In use' : 'Use');
       g.appendChild(el('b', '', a.name)); g.appendChild(el('small', '', rewardName(a) + ' unlocked'));
       b.setAttribute('aria-label', 'Use ' + rewardName(a));
-      b.onclick = function () { wear(key, a[key]); renderUnlocks(list); };
+      b.onclick = function () { wear(key, a[key]); renderUnlocks(list, opens); };
       row.appendChild(rewardArt(a)); row.appendChild(g); row.appendChild(b);
       box.appendChild(row);
     });
@@ -659,7 +660,7 @@
   setInterval(function () {
     var now = performance.now(), dt = Math.min(1000, now - last);   // a frozen app never adds a jump
     last = now;
-    if (screen !== 'game' || !G || G.done || asleep || document.hidden) return;
+    if (screen !== 'game' || !G || G.done || entering || asleep || document.hidden) return;
     G.ms += dt; S.played += dt; unsaved += dt;
     $('gTime').textContent = clock(G.ms);
     if (unsaved > 3000) { unsaved = 0; save(); }
@@ -671,19 +672,17 @@
   });
 
   /* ---------- wiring ---------- */
-  buildGame(); buildMap(); layout(); applyTheme();
-  setTrain(stopAt[S.pick]); train.style.opacity = 0;
+  Scene.init($('scene'), function () { return E.generate(0).solution; }, calm);
+  buildGame(); layout(); applyTheme();
   show('play');
-  addEventListener('resize', function () { cancelDrag(); layout(); });
+  addEventListener('resize', function () { cancelDrag(); layout(); if (screen === 'play') renderPlay(); });
   Array.prototype.forEach.call($('tabs').children, function (b) { b.onclick = function () { show(b.dataset.tab); }; });
   $('toProfile').onclick = function () { show('profile'); };
   $('toRanks').onclick = function () { show('ranks'); };
   $('ranksBack').onclick = function () { show('profile'); };
   $('back').onclick = toMenu;
   $('resume').onclick = resume;
-  $('start').onclick = askStart;
-  $('replaceYes').onclick = function () { start(S.pick); };
-  $('replaceNo').onclick = close;
+  $('newGame').onclick = openNew;
   $('again').onclick = function () { start(G.diff); };
   $('toMenu').onclick = toMenu;
   $('backdrop').onclick = function () { if (sheet !== 'result') close(); };
