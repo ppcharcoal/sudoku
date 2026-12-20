@@ -110,22 +110,22 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     const look = () => page.evaluate(() => Scene.look()), g9 = (await state()).game.grid;
     let l = await look(); assert(l.tiles.filter((v, i) => v && v === g9[i]).length < 20, 'menu board is not the paused one');
     const st = await page.locator('#stage').boundingBox(), px = st.x + st.width / 2, py = st.y + st.height * 0.53;
-    await touch('touchStart', px, py); for (let i = 1; i < 9; i++) await touch('touchMove', px, py + i * 14);
-    l = await look(); const canFlip = await page.evaluate(() => Scenery.info(2, JSON.parse(localStorage.state).places[2]).flip); assert.strictEqual(Math.abs(l.flip) > 0.3, !!canFlip, 'the board turns over only where that makes sense'); await page.waitForTimeout(80); await shot('flip'); await touch('touchEnd'); await page.waitForTimeout(2200);
-    assert.strictEqual((await look()).flip, 0, 'board lands face up');
-    // Hard flicks, up and down, in a place that allows flipping: one smooth turn, no jitter.
+// Dragging the ground turns the scene, sliding over the board plays its tiles, and things react to taps.
     await page.evaluate(() => Scene.theme(0, 0, true)); await page.waitForTimeout(100);
-    for (const way of [-1, 1]) {
-      await touch('touchStart', px, py); for (let i = 1; i < 7; i++) { await touch('touchMove', px, py + way * i * 30); } await touch('touchEnd');
-      const track = await page.evaluate(() => new Promise(done => { const a = [], t = performance.now(); (function go() { const l = Scene.look(); a.push([l.flip, l.speed]); performance.now() - t < 2600 ? requestAnimationFrame(go) : done(a); })(); }));
-      const speeds = track.map(t => t[1]).filter(v => Math.abs(v) > 0.6), turns = speeds.filter((v, i) => i && Math.sign(v) !== Math.sign(speeds[i - 1])).length;
-      assert(Math.max(...track.map(t => Math.abs(t[1]))) < 17, 'flip is not wild'); assert(turns <= 2, 'flip does not change its mind: ' + turns); assert.strictEqual(track[track.length - 1][0], 0, 'ends face up');
-    }
-    const y0 = (await look()).yaw; await touch('touchStart', px, py); for (let i = 1; i < 8; i++) await touch('touchMove', px - i * 10, py); await touch('touchEnd');
-    assert(Math.abs((await look()).yaw - y0) > 0.1, 'dragging sideways spins it'); await page.waitForTimeout(1500);
-    l = await look(); const n = l.at.findIndex(a => a[0] > 20 && a[0] < w - 20 && a[1] > st.y + 30 && a[1] < st.y + st.height - 10);
-    if (n >= 0) { await touch('touchStart', l.at[n][0], l.at[n][1] - 3); await touch('touchEnd'); assert((await look()).act.includes('tap'), 'scenery bounces'); }
-    await touch('touchStart', px, py); await touch('touchEnd'); await page.waitForTimeout(250); await shot('spun'); await page.waitForTimeout(500);
+    const corner = await page.evaluate(() => Scene.look().cell(80)), gx = corner[0] + 50, gy = Math.min(st.y + st.height - 6, corner[1] + 26);
+    const y0 = (await look()).yaw; await touch('touchStart', gx, gy); for (let i = 1; i < 8; i++) await touch('touchMove', gx - i * 10, gy); await touch('touchEnd');
+    assert(Math.abs((await look()).yaw - y0) > 0.1, 'dragging the ground spins it'); await page.waitForTimeout(2200);
+    const at = i => page.evaluate(i => Scene.look().cell(i), i), y1 = (await look()).yaw, c0 = await at(36), c1 = await at(44);
+    await touch('touchStart', ...c0); for (let i = 1; i <= 10; i++) await touch('touchMove', c0[0] + (c1[0] - c0[0]) * i / 10, c0[1] + (c1[1] - c0[1]) * i / 10);
+    l = await look(); assert(l.acts.slice(36, 45).filter(a => a === 'hop').length >= Math.min(2, l.tiles.slice(36, 45).filter(Boolean).length), 'tiles jump under the finger'); await shot('slide');
+    await touch('touchEnd'); assert.strictEqual((await look()).yaw, y1, 'and the board stays where it is'); await page.waitForTimeout(700);
+    l = await look(); const hole = l.tiles.findIndex((v, i) => !v && i > 20); if (hole >= 0) { await touch('touchStart', ...await at(hole)); await touch('touchEnd'); await page.waitForTimeout(800); assert((await look()).tiles[hole] > 0, 'an empty hole gets a tile'); }
+    l = await look(); const n = l.at.findIndex((a, i) => l.kinds[i] === 'tree' && a[0] > 24 && a[0] < w - 24 && a[1] > st.y + 40 && a[1] < st.y + st.height - 10);
+    if (n >= 0) { await touch('touchStart', l.at[n][0], l.at[n][1] - 8); await touch('touchEnd'); await page.waitForTimeout(200); l = await look(); assert(l.hit.some(Boolean) && l.bits > 0, 'a tree drops leaves'); await shot('react'); }
+    // A free patch of ground ripples.
+    l = await look(); const mids = await Promise.all([0, 8, 72, 80].map(at)), low = mids.sort((a, b) => b[1] - a[1])[0];
+    for (let k = 14, done = false; k < 60 && !done; k += 8) { const y = low[1] + k; if (y > st.y + st.height - 4) break; await touch('touchStart', low[0], y); await touch('touchEnd'); done = (await look()).rings > 0; if (done && w > 400) { await page.waitForTimeout(200); await shot('ripple'); } if (k > 50) assert(done, 'the ground ripples'); }
+    assert.strictEqual(await page.evaluate(() => 'flip' in Scene.look()), false);
     await page.tap('#resume'); await page.waitForTimeout(450); await shot('swing3'); await page.waitForTimeout(1300);
     assert.strictEqual(await page.locator(`.cell[data-i="${a}"]`).textContent(), String(g.solution[a]));
 
@@ -145,6 +145,11 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     assert(await page.locator('#play').isVisible()); assert(await page.locator('#resume').isHidden());
     assert.strictEqual(await page.locator('#tabs .dot').count(), 1);
 
+    // Switching screens slides, and quick taps never leave two screens up.
+    await page.tap('[data-tab=profile]'); await page.waitForTimeout(90); assert.strictEqual(await page.locator('.screen.out-left').count(), 1); await shot('switch'); await page.waitForTimeout(450);
+    for (const t of ['awards', 'play', 'profile', 'play']) { await page.evaluate(t => document.querySelector(`[data-tab=${t}]`).click(), t); await page.waitForTimeout(40); }
+    await page.waitForTimeout(400); assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.screen:not([hidden])')].map(e => e.id)), ['play']);
+    assert(await page.locator('#scene').isVisible()); assert.strictEqual(await page.locator('.in-left, .in-right, .out-left, .out-right').count(), 0);
     // Achievements and profile
     await page.tap('[data-tab=awards]'); await page.waitForTimeout(100); await noSideScroll(); await shot('awards');
     assert.strictEqual(await page.locator('.award.got').count() - await page.locator('#rUnlocks .award.got').count(), 4);

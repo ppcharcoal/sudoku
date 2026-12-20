@@ -12,10 +12,10 @@
   var canvas, ctx, still, stillCtx, dpr = 1, W = 0, H = 0, fx = function () {}, newGrid = null, calm = false;
   var geo = { board: 0, cell: 0 }, col = {}, tiles = [], leaving = [], props = [], gone = [], theme = '', here = null, alive = true, boardOld = true, drawn = 0, timer = 0, waves = [];
   /* n, s, e: size of the scenery above, below and beside the board, to fit the free strips in a game.
-     ground: 1 shows a round base, 0 lets the ground fill the screen. flip: the board's own rotation toward the viewer. */
-  var cam = { x: 0, y: 0, k: 1, yaw: YAW, tilt: TILT, n: 1, s: 1, e: 1, ground: 1, flip: 0 }, move = null;
+     ground: 1 shows a round base, 0 lets the ground fill the screen. */
+  var cam = { x: 0, y: 0, k: 1, yaw: YAW, tilt: TILT, n: 1, s: 1, e: 1, ground: 1 }, move = null;
   var on = false, dirty = true, raf = 0, prev = 0, mode = 'menu', next = 0, demo = null, showBoard = true, ready = false;
-  var speed = { yaw: 0, flip: 0, goal: 0 }, hand = null, onBoard = false;
+  var speed = 0, hand = null, bits = [], rings = [];
 
   function now() { return performance.now(); }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -26,17 +26,13 @@
   function lean() { return Math.max(0.5, Math.sin(cam.tilt)); }   // a little of the sides stays visible from above, like on the real board
   function flat(x, y, z) {                                        // direction in the world to direction on screen
     var s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), p = x * c - y * s, q = x * s + y * c;
-    if (onBoard && cam.flip) { var fs = Math.sin(cam.flip), fc = Math.cos(cam.flip), q0 = q; q = q0 * fc + z * fs; z = z * fc - q0 * fs; }
     return [p * cam.k, (q * Math.cos(cam.tilt) - z * lean()) * cam.k];
   }
-  function lift() { return onBoard ? Math.abs(Math.sin(cam.flip)) * geo.board * 0.45 * lean() * cam.k : 0; }
-  function point(x, y, z) { var p = flat(x, y, z); return [p[0] + cam.x, p[1] + cam.y - lift()]; }
+  function point(x, y, z) { var p = flat(x, y, z); return [p[0] + cam.x, p[1] + cam.y]; }
   function plane(g, x, y, z, u, v) {                              // draw on the plane through a point, spanned by u and v
     var a = u ? flat(u[0], u[1], u[2]) : flat(1, 0, 0), b = v ? flat(v[0], v[1], v[2]) : flat(0, 1, 0), p = point(x, y, z);
     g.setTransform(a[0] * dpr, a[1] * dpr, b[0] * dpr, b[1] * dpr, p[0] * dpr, p[1] * dpr);
   }
-  function faceUp() { return Math.sin(cam.flip) * lean() + Math.cos(cam.flip) * Math.cos(cam.tilt) > 0; }
-  function board(work) { onBoard = true; work(); onBoard = false; }
 
   function trace(g, x, y, w, r) {
     g.moveTo(x + r, y);
@@ -71,15 +67,10 @@
   function font(g) { g.font = '700 ' + geo.cell * 0.64 + 'px "Overpass Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; }
 
   function drawBoard(g) {
-    var b = geo.board, c = geo.cell, i, p, z, up = faceUp();
+    var b = geo.board, c = geo.cell, i, p;
     font(g);
     g.fillStyle = col.slabSide;
-    for (i = 0; i <= SLAB; i += 2) { z = up ? i - SLAB : -i; plane(g, 0, 0, z); box(g, -b / 2, -b / 2, b, 12); g.fill(); }
-    if (!up) {                                                    // underside: plain, with the nine boxes marked
-      plane(g, 0, 0, -SLAB); box(g, -b / 2, -b / 2, b, 12); g.fillStyle = col.slab; g.fill();
-      for (i = 0; i < 9; i++) { p = place((i / 3 | 0) * 27 + (i % 3) * 3 + 10); box(g, p[0] - c, p[1] - c, c * 2, 10); g.fillStyle = i === 4 ? col.accent : col.slabSide; g.fill(); }
-      return;
-    }
+    for (i = 0; i <= SLAB; i += 2) { plane(g, 0, 0, i - SLAB); box(g, -b / 2, -b / 2, b, 12); g.fill(); }
     plane(g, 0, 0, 0); box(g, -b / 2, -b / 2, b, 12); g.fillStyle = col.slab; g.fill();
     g.fillStyle = col.slabSide;
     for (i = 0; i < 9; i++) { p = place((i / 3 | 0) * 27 + (i % 3) * 3); box(g, p[0] - c / 2 - 1, p[1] - c / 2 - 1, c * 3 + 6, 6); g.fill(); }
@@ -145,14 +136,17 @@
     var m = motion(p, time), at = spot(p, time), k = m ? at.k * m.k : 0;
     p.now = null;
     if (k <= 0.02) return;
+    var r = p.react, hit = since(p, time, 6), shake = r.gust && hit >= 0 ? 1 + 6 * Math.exp(-1.6 * hit) : 1, burn = r.flare && hit >= 0 ? 1 + 1.3 * Math.exp(-1.3 * hit) : 1, bright = r.lights && hit >= 0 && hit < 2.6, turns = r.rush ? wound(p, time) : 0;
+    if (r.rise && hit >= 0 && hit < 2.6) at.up += r.rise * Math.sin(hit / 2.6 * Math.PI);
+    if (r.launch && hit >= 0 && hit < 4.6) at.up += hit < 0.6 ? Math.sin(hit * 70) : hit < 2.4 ? 260 * Math.pow(hit - 0.6, 2) : 846 * Math.pow((4.6 - hit) / 2.2, 2);
     var t = time / 1000 + p.phase, ct = Math.cos(p.turn), st = Math.sin(p.turn), wide = k * (3 - m.sq) / 2, base = -SLAB + (m.up + at.up) * at.k;
     function world(v) { return [at.x + wide * (v[0] * ct - v[1] * st), at.y + wide * (v[0] * st + v[1] * ct), base + k * m.sq * v[2]]; }
     function live(s) {                                            // this part's own movement
-      if (!alive) return null;
-      if (s.sway) { var w = s.sway * 0.045 * (Math.sin(t * 1.5) + 0.5 * Math.sin(t * 2.7 + 1)); return function (v) { return [v[0] + w * v[2], v[1] + w * 0.4 * v[2], v[2]]; }; }
-      if (s.spin || s.swing) { var a = s.spin ? t * s.spin : Math.sin(t * 0.35) * 1.1 * s.swing * 2, c = Math.cos(a), n = Math.sin(a); return function (v) { return [v[0] * c - v[1] * n, v[0] * n + v[1] * c, v[2]]; }; }
-      if (s.wheel) { var b = t * s.wheel, wc = Math.cos(b), ws = Math.sin(b), o = s.c; return function (v) { var x = v[0] - o[0], z = v[2] - o[2]; return [o[0] + x * wc - z * ws, v[1], o[2] + x * ws + z * wc]; }; }
-      if (s.flick) { var f = 1 + 0.2 * Math.sin(t * 11 * s.flick) + 0.12 * Math.sin(t * 17.3), x = 0.05 * Math.sin(t * 7 * s.flick); return function (v) { var z = v[2] - s.c[2]; return [v[0] + x * z, v[1], s.c[2] + z * f]; }; }
+      if (!alive && hit < 0) return null;
+      if (s.sway) { var w = Math.min(0.32, s.sway * 0.045 * shake) * (shake > 1.2 ? Math.sin(t * 13) : Math.sin(t * 1.5) + 0.5 * Math.sin(t * 2.7 + 1)); return function (v) { return [v[0] + w * v[2], v[1] + w * 0.4 * v[2], v[2]]; }; }
+      if (s.spin || s.swing) { var a = s.spin ? t * s.spin + turns : Math.sin(t * 0.35 + turns) * 1.1 * s.swing * 2, c = Math.cos(a), n = Math.sin(a); return function (v) { return [v[0] * c - v[1] * n, v[0] * n + v[1] * c, v[2]]; }; }
+      if (s.wheel) { var b = t * s.wheel + turns, wc = Math.cos(b), ws = Math.sin(b), o = s.c; return function (v) { var x = v[0] - o[0], z = v[2] - o[2]; return [o[0] + x * wc - z * ws, v[1], o[2] + x * ws + z * wc]; }; }
+      if (s.flick) { var f = burn * (1 + 0.2 * Math.sin(t * 11 * s.flick) + 0.12 * Math.sin(t * 17.3)), x = 0.05 * Math.sin(t * 7 * s.flick); return function (v) { var z = v[2] - s.c[2]; return [v[0] + x * z, v[1], s.c[2] + z * f]; }; }
       if (s.breathe) { var g = 1 + s.breathe * Math.sin(t * 1.8); return function (v) { return [v[0] * g, v[1] * g, v[2] * g]; }; }
       if (s.nod) { var h = 0.9 * Math.sin(t * 0.8) * s.nod; return function (v) { return [v[0] + h, v[1], v[2] + 0.4 * Math.sin(t * 1.6)]; }; }
       if (s.wag) { var q = Math.sin(t * 2.1) * 9 * s.wag * s.wag; return function (v) { return [v[0] + q, v[1], v[2]]; }; }
@@ -164,18 +158,18 @@
       var move = live(s), o;
       if (s.puff) {                                               // three puffs of smoke on their way up
         if (!alive) return;
-        for (var i = 0; i < 3; i++) { var u = (t * 0.28 + i / 3) % 1, q = s.puff; o = world([q[0] + u * 14, q[1], q[2] + u * q[4]]); list.push({ ball: q[3] * (0.6 + u) * k, at: o, s: s.s, a: 0.75 * (1 - u), d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] }); }
+        for (var i = 0; i < 3; i++) { var u = (t * 0.28 + i / 3) % 1, q = s.puff; o = world([q[0] + u * 14, q[1], q[2] + u * q[4]]); list.push({ ball: q[3] * (0.6 + u) * k * burn, at: o, s: s.s, a: 0.75 * (1 - u), d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] }); }
         return;
       }
       if (s.face && -st * view[0] + ct * view[1] <= 0.05) return;  // a detail on the front, seen from behind
-      var off = s.blink && alive && (t * 1.0 + n) % s.blink / s.blink > (s.blink > 4 ? 0.8 : 0.5);
+      var off = s.blink && alive && !bright && (t * 1.0 + n) % s.blink / s.blink > (s.blink > 4 ? 0.8 : 0.5);
       if (s.ball) { o = world(move ? move(s.at) : s.at); list.push({ ball: s.ball * k, at: o, s: s.s, off: off, quiet: s.face, d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] + (s.face ? 9 * k : 0) }); return; }
       if (s.win) {
         o = world(s.at);
         s.win.forEach(function (w, j) {
           var nx = w.n[0] * ct - w.n[1] * st, ny = w.n[0] * st + w.n[1] * ct;
           if (nx * view[0] + ny * view[1] <= 0.02) return;
-          list.push({ win: w.cells.map(function (c) { return c.map(world); }), seed: j * 31 + p.phase * 7, t: t, d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] + 4 * k });
+          list.push({ win: w.cells.map(function (c) { return c.map(world); }), seed: j * 31 + p.phase * 7, t: t, bright: bright, d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] + 4 * k });
         });
         return;
       }
@@ -203,7 +197,7 @@
       if (s.win) {
         [0, 1].forEach(function (lit) {
           g.beginPath();
-          s.win.forEach(function (c, i) { var x = Math.sin((s.seed + i * 12.9 + Math.floor(s.t / 5 + (i * 0.37 + s.seed) % 1) * 78.2)) * 43758.5; if ((x - Math.floor(x) < 0.42) === !!lit) path(c); });
+          s.win.forEach(function (c, i) { var x = Math.sin((s.seed + i * 12.9 + Math.floor(s.t / 5 + (i * 0.37 + s.seed) % 1) * 78.2)) * 43758.5; if ((s.bright || x - Math.floor(x) < 0.42) === !!lit) path(c); });
           g.fillStyle = paint('lit', 1, !lit); g.fill();
         });
         return;
@@ -244,11 +238,9 @@
       } else cast(g, s.v, z);
     });
   }
-  function boardCorners() {                                       // the slab in the world, turned over or not
-    var b = geo.board / 2, o = [], s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), fs = Math.sin(cam.flip), fc = Math.cos(cam.flip), up = Math.abs(fs) * geo.board * 0.45;
-    [[-b, -b + 8], [-b + 8, -b], [b - 8, -b], [b, -b + 8], [b, b - 8], [b - 8, b], [-b + 8, b], [-b, b - 8]].forEach(function (e) {
-      [0, -SLAB].forEach(function (z) { var p = e[0] * c - e[1] * s, q = e[0] * s + e[1] * c, q1 = q * fc + z * fs, z1 = z * fc - q * fs + up; o.push([p * c + q1 * s, -p * s + q1 * c, z1]); });
-    });
+  function boardCorners() {
+    var b = geo.board / 2, o = [];
+    [[-b, -b + 8], [-b + 8, -b], [b - 8, -b], [b, -b + 8], [b, b - 8], [b - 8, b], [-b + 8, b], [-b, b - 8]].forEach(function (e) { o.push([e[0], e[1], 0], [e[0], e[1], -SLAB]); });
     return o;
   }
 
@@ -294,19 +286,20 @@
     if (!here) return;
     all.forEach(function (p) { solve(p, time); });
     drawGround(g, time);
+    drawRings(g, time);
     all.forEach(function (p) { if (p.flat) drawProp(g, p); });
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.dark ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.2)';
     g.beginPath(); all.forEach(function (p) { castProp(g, p, -SLAB); }); if (showBoard) cast(g, boardCorners(), -SLAB); g.fill();   // one shape, so overlaps do not get darker
     all = all.filter(function (p) { return p.now && !p.flat; }).sort(function (a, b) { return a.deep - b.deep; });
     all.forEach(function (p) { if (!inFront(p.side)) drawProp(g, p); });
     if (showBoard) {
-      if (moving) board(function () { drawBoard(g); });
+      if (moving) drawBoard(g);
       else {
-        if (boardOld) { stillCtx.setTransform(1, 0, 0, 1, 0, 0); stillCtx.clearRect(0, 0, still.width, still.height); board(function () { drawBoard(stillCtx); }); }
+        if (boardOld) { stillCtx.setTransform(1, 0, 0, 1, 0, 0); stillCtx.clearRect(0, 0, still.width, still.height); drawBoard(stillCtx); }
         g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still, 0, 0);
       }
       boardOld = moving;
-      if (!cam.flip) {                                            // tall things also throw shade onto the board
+      {                                                           // tall things also throw shade onto the board
         var b = geo.board;
         g.save(); plane(g, 0, 0, 0); box(g, -b / 2, -b / 2, b, 12); g.clip();
         g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath();
@@ -314,6 +307,7 @@
       }
     }
     all.forEach(function (p) { if (inFront(p.side)) drawProp(g, p); });
+    drawBits(g, time);
   }
 
   /* ---------- tiles in motion ---------- */
@@ -324,7 +318,7 @@
     if (t.act === 'fall') {
       if (d < 0) return false;
       if (d < 560) { q = 1 - Math.pow(d / 560, 2); return { z: 460 * q, rx: t.lean * q, ry: -t.lean * q, rz: t.spin * q, a: Math.min(1, d / 120) }; }
-      if (!t.hit) { t.hit = true; if (mode === 'game') fx('deal'); }
+      if (!t.hit) { t.hit = true; if (t.mine) fx('land', t.v); else if (mode === 'game') fx('deal'); }
       if (d < 700) return { z: 7 * Math.sin((d - 560) / 140 * Math.PI), rx: 0, ry: 0, rz: 0 };
       return null;
     }
@@ -357,7 +351,7 @@
     if (!on) return;
     var time = now(), dt = Math.min(40, time - prev) / 1000, list = [], done = null, i, t, p;
     prev = time;
-    var steer = !!move || !!hand || physics(dt), moving = steer || gone.length > 0 || props.some(function (p) { return p.act; });
+    var steer = !!move || !!hand || physics(dt), moving = steer || gone.length > 0 || bits.length > 0 || rings.length > 0 || props.some(function (p) { return p.act || since(p, time, 4.7) >= 0; });
     if (move) {
       var m = Math.min(1, (time - move.at) / move.ms), e = ease(m);
       Object.keys(move.to).forEach(function (k) { cam[k] = move.from[k] + (move.to[k] - move.from[k]) * e; });
@@ -376,7 +370,7 @@
       drawn = time;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
       drawWorld(ctx, time, steer || list.length > 0);   // the stored board picture only pays off while the board is at rest
-      if (list.length && showBoard) board(function () { drawLoose(list); });
+      if (list.length && showBoard) drawLoose(list);
     }
     gone = gone.filter(function (p) { return motion(p, time); });
     frame.busy = list.length > 0; dirty = steer;
@@ -385,7 +379,6 @@
     else if (alive || mode === 'menu') { clearTimeout(timer); timer = setTimeout(wake, 36); }
   }
   function drawLoose(list) {
-    if (!faceUp()) return;
     font(ctx);
     ctx.save(); plane(ctx, 0, 0, 0); box(ctx, -geo.board / 2, -geo.board / 2, geo.board, 12); ctx.clip();   // shadows fall on the board only
     list.sort(function (a, b) { return a[2].z - b[2].z; });
@@ -400,29 +393,59 @@
   }
   function wake() { if (on && ready && !raf && !document.hidden) raf = requestAnimationFrame(frame); }
 
-  /* Spinning on after a flick, and the board turning itself face up again. */
+  /* Spinning on after a flick. */
   function physics(dt) {
-    var busy = false;
     if (hand || move) return true;
-    if (Math.abs(speed.yaw) > 0.02) { cam.yaw += speed.yaw * dt; speed.yaw *= Math.exp(-2.4 * dt); busy = true; } else speed.yaw = 0;
-    if (cam.flip || speed.flip) {                                 // a damped spring toward one fixed goal, chosen when the finger let go
-      var slow = here && here.slow ? 0.45 : 1;
-      speed.flip += ((speed.goal - cam.flip) * 46 * slow - speed.flip * 12.5 * Math.sqrt(slow)) * dt; cam.flip += speed.flip * dt; busy = true;
-      if (Math.abs(speed.goal - cam.flip) < 0.04 && Math.abs(speed.flip) < 1.2) { cam.flip = 0; speed.flip = speed.goal = 0; slam(); }
-    }
-    return busy;
+    if (Math.abs(speed) > 0.02) { cam.yaw += speed * dt; speed *= Math.exp(-2.4 * dt); return true; }
+    speed = 0;
+    return false;
   }
-  function slam() {                                               // the board lands: its tiles jump, the ground shakes a little
-    fx('slam');
-    tiles.forEach(function (t, i) { hop(i, 5 + Math.random() * 9, Math.random() * 50); });
-    props.forEach(function (p) { if (!p.hover) bounce(p, 2 + Math.random() * 2, 30); });
+
+  /* ---------- playing with the scenery ---------- */
+  function since(p, time, secs) { var d = p.hit ? (time - p.hit) / 1000 : 99; return d < secs ? d : -1; }
+  function poke(p) {
+    var r = p.react, time = now(), a = spot(p, time);
+    if (r.launch && since(p, time, 4.6) >= 0) return;             // still in the air
+    if (r.rush) p.wound = wound(p, time);
+    p.hit = time;
+    if (r.jump) bounce(p, r.jump);
+    if (r.bits) scatter(r.bits, a.x, a.y, -SLAB + a.up * a.k, a.k);
+    fx(r.fx, clamp(p.h / 100, 0, 1));
+  }
+  function wound(p, time) { var d = p.hit ? (time - p.hit) / 1000 : 0; return (p.wound || 0) + (p.hit && p.react.rush ? p.react.rush * (1 - Math.exp(-1.1 * d)) : 0); }   // extra turns from being tapped
+  function scatter(b, x, y, z, k) {
+    for (var i = 0; i < b.n && bits.length < 140; i++) {
+      var a = Math.random() * TURN, v = b.spread * (0.4 + Math.random() * 0.8) * k, o = Math.random() * 10;
+      bits.push({ x: x + Math.cos(a) * o * k, y: y + Math.sin(a) * o * k, z: z + b.z * k * (0.8 + Math.random() * 0.4), vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: b.up * (0.5 + Math.random()) * k, g: b.fall * k, r: b.r * k * (0.7 + Math.random() * 0.6), s: b.s, at: now() + Math.random() * 90, flat: b.fall > 0 && b.fall < 60 });
+    }
+  }
+  function drawBits(g, time) {
+    bits = bits.filter(function (b) {
+      var t = (time - b.at) / 1000; if (t < 0) return true;
+      var z = b.z + b.vz * t - b.g * t * t / 2, x = b.x + b.vx * t + (b.flat ? 5 * Math.sin(t * 6 + b.x) : 0), y = b.y + b.vy * t, fade = clamp(1.5 - t, 0, 1);
+      if (fade <= 0) return false;
+      if (z < -SLAB + b.r) z = -SLAB + b.r;                       // it stays where it lands until it fades
+      if (b.g > 0 && z === -SLAB + b.r) { b.x = x; b.y = y; b.vx = b.vy = b.vz = b.g = 0; b.z = z; b.flat = false; }
+      var p = point(x, y, z);
+      g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalAlpha = fade; g.fillStyle = paint(b.s, 1); g.beginPath(); g.arc(p[0], p[1], b.r * cam.k, 0, TURN); g.fill(); g.globalAlpha = 1;
+      return true;
+    });
+  }
+  function drawRings(g, time) {                                   // ripples on the ground where it was tapped
+    rings = rings.filter(function (r) {
+      var t = (time - r.at) / 900; if (t >= 1) return false;
+      plane(g, r.x, r.y, -SLAB); g.lineWidth = 3 * (1 - t) + 0.5; g.strokeStyle = paint('a', 1); g.globalAlpha = 0.7 * (1 - t);
+      [0, 0.28].forEach(function (lag) { var s = t - lag; if (s > 0) { g.beginPath(); g.arc(0, 0, 6 + 110 * (1 - Math.pow(1 - s, 2)), 0, TURN); g.stroke(); } });
+      g.globalAlpha = 1;
+      return true;
+    });
   }
   function bounce(p, jump, wait) { if (p.act && p.act !== 'tap') return; p.act = 'tap'; p.at = now() + (wait || 0); p.jump = jump; }
 
   /* With nobody touching it, a made-up board fills with tiles, hops a few, empties and starts over.
      It never shows the paused puzzle, because the clock is not running here. */
   function idle(time) {
-    if (time < next || cam.flip || hand) return;
+    if (time < next || hand) return;
     if (!demo) { if (calm && tiles.some(Boolean)) return; deal(false); return; }
     if (demo.order.length) { var k = demo.order.pop(); if (!tiles[k]) drop(k, demo.grid[k], demo.look[k], 0); next = time + 190; return; }
     if (calm) { next = time + 5000; return; }
@@ -450,25 +473,34 @@
       var r = Math.max(p.r * k, 16), top = o[1] - p.h * k * lean() - 6;
       if (Math.abs(x - o[0]) < r && y > top && y < o[1] + r * 0.7 && (!hit || q > hit.q)) hit = { prop: p, q: q };
     });
-    if (cam.flip) return hit || { board: true };
     var u = flat(1, 0, 0), v = flat(0, 1, 0), dx = x - cam.x, dy = y - cam.y, det = u[0] * v[1] - u[1] * v[0];
     var wx = (dx * v[1] - dy * v[0]) / det, wy = (dy * u[0] - dx * u[1]) / det, half = geo.board / 2;
     if (Math.abs(wx) < half && Math.abs(wy) < half) {
       if (hit && inFront(hit.prop.side)) return hit;
       var at = 0, best = 1e9;
       for (var i = 0; i < 81; i++) { var p = place(i), d = Math.hypot(p[0] - wx, p[1] - wy); if (d < best) { best = d; at = i; } }
-      return { board: true, cell: at };
+      return { cell: at };
     }
-    return hit;
+    return hit || (Math.hypot(wx, wy) < radius() ? { ground: [wx, wy] } : null);
+  }
+  function playTile(i) {                                          // a tile jumps and sounds its note
+    var t = tiles[i];
+    if (!t || t.act) return;
+    hop(i, 46); fx('note', t.v); next = now() + 4000;
   }
   function tap(x, y) {
-    var h = under(x, y);
+    var h = under(x, y), time = now();
     if (!h) return;
-    if (h.prop) { bounce(h.prop, h.prop.flat ? 4 : h.prop.h > 45 ? 10 : 20); fx(h.prop.cat ? 'meow' : 'boing', clamp(h.prop.h / 100, 0, 1)); }
-    else if (h.cell != null && tiles[h.cell] && !tiles[h.cell].act) { hop(h.cell, 110); fx('pick', tiles[h.cell].v); setTimeout(function (v) { if (mode === 'menu' && on) fx('land', v); }, 960, tiles[h.cell].v); }
-    else if (h.cell != null) {                                    // an empty hole sends a wave through the tiles
-      tiles.forEach(function (t, i) { var d = Math.hypot((i / 9 | 0) - (h.cell / 9 | 0), i % 9 - h.cell % 9); hop(i, Math.max(6, 34 - d * 4), d * 55); });
-      fx('wave');
+    next = Math.max(next, time + 4000);                           // leave the board alone while somebody plays
+    if (h.prop) poke(h.prop);
+    else if (h.cell != null && tiles[h.cell]) { if (!tiles[h.cell].act) { hop(h.cell, 110); fx('pick', tiles[h.cell].v); } }
+    else if (h.cell != null) {                                    // an empty hole gets a tile
+      drop(h.cell, demo ? demo.grid[h.cell] : 1 + Math.random() * 9 | 0, false, 0); tiles[h.cell].mine = true; fx('hover');
+    } else {                                                      // the ground ripples, and everything near it feels that
+      var g = h.ground, sea = here.kind === 'sea';
+      rings.push({ x: g[0], y: g[1], at: time }); fx(sea ? 'splash' : 'thump');
+      if (sea) scatter({ n: 7, z: 2, spread: 26, up: 70, fall: 170, r: 1.8, s: 1 }, g[0], g[1], -SLAB, 1);
+      props.forEach(function (p) { var a = spot(p, time), d = Math.hypot(a.x - g[0], a.y - g[1]); if (d < 130 && !p.hover) bounce(p, 12 - d * 0.07, d * 3.5); });
     }
     wake();
   }
@@ -476,29 +508,29 @@
     node.addEventListener('pointerdown', function (e) {
       if (hand || move || mode !== 'menu') return;
       var h = under(e.clientX, e.clientY);
-      hand = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: now(), board: !!(h && h.board), way: '' };
-      speed.yaw = 0;
+      hand = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t: now(), tiles: !!(h && h.cell != null), way: '', cell: h && h.cell };
+      speed = 0;
       try { node.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
       wake();
     });
     node.addEventListener('pointermove', function (e) {
       if (!hand || e.pointerId !== hand.id) return;
       var dx = e.clientX - hand.x, dy = e.clientY - hand.y, ax = Math.abs(e.clientX - hand.sx), ay = Math.abs(e.clientY - hand.sy), time = now(), dt = Math.max(8, time - hand.t) / 1000;
-      if (!hand.way) { if (Math.max(ax, ay) < 9) return; hand.way = hand.board && here.flip && ay > ax * 1.3 ? 'flip' : 'spin'; hand.flip = cam.flip; fx(hand.way === 'flip' ? 'flip' : 'open'); }
-      if (hand.way === 'flip') {                                  // the edge follows the finger, and gets heavy past upside down
-        var f = dy / (geo.board * 0.62 * cam.k); if (Math.abs(cam.flip) > 2.6 && f * cam.flip > 0) f *= 0.25;
-        cam.flip = clamp(cam.flip + f, -4.2, 4.2); speed.flip = speed.flip * 0.6 + f / dt * 0.4;
+      if (!hand.way) {
+        if (Math.max(ax, ay) < 9) return;
+        hand.way = hand.tiles ? 'tiles' : 'spin';
+        if (hand.way === 'spin') fx('open'); else playTile(hand.cell);
       }
-      else { var a = -dx / (radius() * cam.k); cam.yaw += a; speed.yaw = speed.yaw * 0.5 + a / dt * 0.5; cam.tilt = clamp(cam.tilt - dy * 0.004, 0.3, 1.22); }
+      if (hand.way === 'tiles') {                                 // sliding over the board plays its tiles like a xylophone
+        for (var i = 1, n = Math.ceil(Math.hypot(dx, dy) / 8); i <= n; i++) { var c = under(hand.x + dx * i / n, hand.y + dy * i / n); if (c && c.cell != null && c.cell !== hand.cell) { hand.cell = c.cell; playTile(c.cell); } }
+      } else { var a = -dx / (radius() * cam.k); cam.yaw += a; speed = speed * 0.5 + a / dt * 0.5; cam.tilt = clamp(cam.tilt - dy * 0.004, 0.3, 1.22); }
       hand.x = e.clientX; hand.y = e.clientY; hand.t = time; wake();
     });
     var up = function (e) {
       if (!hand || e.pointerId !== hand.id) return;
       var h = hand; hand = null;
-      if (now() - h.t > 90) speed.yaw = speed.flip = 0;           // held still before letting go: no flick
-      speed.flip = clamp(speed.flip, -5, 5); speed.yaw = clamp(speed.yaw, -4, 4);
-      var end = cam.flip + speed.flip * 0.22;                     // past the half turn it goes all the way round, otherwise back
-      speed.goal = end > Math.PI * 0.8 ? TURN : end < -Math.PI * 0.8 ? -TURN : 0;
+      if (now() - h.t > 90) speed = 0;                            // held still before letting go: no flick
+      speed = clamp(speed, -4, 4);
       if (!h.way && e.type === 'pointerup') tap(e.clientX, e.clientY);
       dirty = true; wake();
     };
@@ -508,15 +540,15 @@
   /* ---------- camera ---------- */
   function menuView(r) {                                          // r: the free space on the menu
     var k = Math.min((r.width + 60) / (2 * radius()), r.height * 0.8 / (2 * radius() * Math.cos(TILT)));
-    return { x: r.left + r.width / 2, y: r.top + r.height * 0.53, k: k, yaw: YAW, tilt: TILT, n: 1, s: 1, e: 1, ground: 1, flip: 0 };
+    return { x: r.left + r.width / 2, y: r.top + r.height * 0.53, k: k, yaw: YAW, tilt: TILT, n: 1, s: 1, e: 1, ground: 1 };
   }
   function topView(f) {                                           // f: board rectangle, and where the free strips above and below it end
     var r = f.board, fit = function (free) { var k = free / BAND; return k < 0.3 ? 0 : Math.min(1.1, k); };
-    return { x: r.left + r.width / 2, y: r.top + r.height / 2, k: 1, yaw: 0, tilt: 0, n: fit(r.top - f.top), s: fit(f.bottom - r.bottom - 8), e: r.left < 70 ? 0 : 1, ground: 0, flip: 0 };
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2, k: 1, yaw: 0, tilt: 0, n: fit(r.top - f.top), s: fit(f.bottom - r.bottom - 8), e: r.left < 70 ? 0 : 1, ground: 0 };
   }
-  function set(v) { Object.keys(v).forEach(function (k) { cam[k] = v[k]; }); move = null; speed.yaw = speed.flip = speed.goal = 0; hand = null; dirty = true; }
+  function set(v) { Object.keys(v).forEach(function (k) { cam[k] = v[k]; }); move = null; speed = 0; hand = null; dirty = true; }
   function swing(to, ms, wait, then) {
-    cam.yaw = wrap(cam.yaw); cam.flip = wrap(cam.flip); speed.yaw = speed.flip = speed.goal = 0; hand = null;
+    cam.yaw = wrap(cam.yaw); speed = 0; hand = null;
     if (calm) { set(to); wake(); setTimeout(then || function () {}, 30); return; }
     var t = now(), from = {};
     Object.keys(to).forEach(function (k) { from[k] = cam[k]; });
@@ -545,6 +577,7 @@
     /* Scenery for a difficulty. The old one shrinks away while the new one pops up. */
     theme: function (d, n, instant) {
       if (theme === d + '/' + n) return;
+      bits = []; rings = [];
       theme = d + '/' + n; here = root.Scenery.info(d, n);
       var time = now(), i, seed = 7, far = geo.board / 2 + BAND;
       gone = instant || calm ? [] : props; gone.forEach(function (p) { p.act = 'shrink'; p.at = time + Math.random() * 160; });
@@ -580,6 +613,6 @@
     },
     /* The real board took over: keep only the scenery. */
     settle: function (view) { mode = 'game'; showBoard = false; tiles = new Array(81).fill(null); leaving = []; set(topView(view)); wake(); },
-    look: function () { return { place: here && here.name, speed: speed.flip, yaw: cam.yaw, flip: cam.flip, tilt: cam.tilt, busy: !!raf, tiles: tiles.map(function (t) { return t ? t.v : 0; }), at: props.map(function (p) { var a = spot(p); return point(a.x, a.y, -SLAB); }), act: props.map(function (p) { return p.act || ''; }) }; }
+    look: function () { return { place: here && here.name, yaw: cam.yaw, tilt: cam.tilt, bits: bits.length, rings: rings.length, hit: props.map(function (p) { return !!p.hit; }), kinds: props.map(function (p) { return p.kind; }), acts: tiles.map(function (t) { return t && t.act || ''; }), cell: function (i) { var p = place(i); return point(p[0], p[1], 0); }, tiles: tiles.map(function (t) { return t ? t.v : 0; }), at: props.map(function (p) { var a = spot(p); return point(a.x, a.y, -SLAB); }), act: props.map(function (p) { return p.act || ''; }) }; }
   };
 })(this);

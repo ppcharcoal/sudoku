@@ -2,14 +2,14 @@
 :root {
   --bg: #f3f3f3; --card: #ffffff; --ink: #1d1d1d; --muted: #666666; --line: #d4d4d4; --edge: #bdbdbd;
   --slab: #dedede; --slab-side: #a9a9a9; --hole: #c6c6c6; --hole-deep: rgba(0,0,0,.3);
-  --fixed: #f0f0f0; --tile: #ffffff; --tile-side: #9c9c9c; --cut: #c9c9c9; --note: #4a4a4a;
+  --fixed: #f0f0f0; --tile: #ffffff; --tile-side: #b4b4b4; --note: #4a4a4a;
   --map-a: #e6e6e6; --track: #cfcfcf; --shade: rgba(0,0,0,.2); --bad: #d0242f;
   --accent: #1d1d1d; --accent-side: #000; --on-accent: #fff; --tint: rgba(29,29,29,.13);
 }
 :root.dark {
   --bg: #121212; --card: #1f1f1f; --ink: #f4f4f4; --muted: #a3a3a3; --line: #383838; --edge: #000000;
   --slab: #3a3a3a; --slab-side: #232323; --hole: #171717; --hole-deep: rgba(0,0,0,.75);
-  --fixed: #262626; --tile: #2e2e2e; --tile-side: #0c0c0c; --cut: #4a4a4a; --note: #c4c4c4;
+  --fixed: #262626; --tile: #343434; --tile-side: #161616; --note: #c4c4c4;
   --map-a: #1b1b1b; --track: #3a3a3a; --shade: rgba(0,0,0,.6); --bad: #ff5d66;
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -44,7 +44,10 @@ small { font-size: 14px; color: var(--muted); }
 #tabs { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg); border-top: 2px solid var(--line); z-index: 5; }
 #tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--muted); position: relative; }
 #tabs [aria-current=page] { color: var(--accent); }
-#tabs [aria-current=page]::before { content: ""; position: absolute; top: -2px; left: 22%; right: 22%; height: 4px; background: var(--accent); border-radius: 0 0 3px 3px; }
+#tabs .mark { position: absolute; left: 0; top: -2px; width: 33.333%; height: 4px; transform: translateX(calc(var(--tab, 0) * 100%)); transition: transform .34s cubic-bezier(.3,.75,.2,1); }
+#tabs .mark::before { content: ""; position: absolute; inset: 0 22%; background: var(--accent); border-radius: 0 0 3px 3px; }
+#tabs { transition: transform .26s cubic-bezier(.3,.9,.3,1); } #tabs.down { transform: translateY(110%); }
+#tabs button { transition: color .2s; } #tabs [aria-current=page] svg { animation: perk .3s cubic-bezier(.3,1.7,.5,1); }
 #tabs .dot::after { content: ""; position: absolute; top: 8px; left: calc(50% + 12px); width: 11px; height: 11px; border-radius: 50%; background: var(--bad); border: 2px solid var(--bg); }
 
 /* Raised buttons sink when pressed */
@@ -185,11 +188,11 @@ small { font-size: 14px; color: var(--muted); }
 #ghost span { opacity: .45; padding-top: .14em; }
 #ghost.note span { position: absolute; padding: 0; opacity: 1; width: 40%; height: 40%; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: calc(var(--cell) * .3); left: calc(-2% + var(--col) * 32%); top: calc(-2% + var(--row) * 32%); line-height: 1; }
 
-/* Tray: each number is a stack that gets lower as you use it */
+/* Tray: each number is a block that gets lower as you use it */
 .tray { display: grid; grid-template-columns: repeat(5, var(--tile-size)); gap: 8px 9px; justify-content: center; flex: none; }
 .slot { width: var(--tile-size); height: calc(var(--tile-size) + 15px); position: relative; touch-action: none; border-radius: 11px; }
 .slot::before { content: ""; position: absolute; left: 0; right: 0; top: 14px; bottom: 1px; border-radius: 11px; background: var(--hole); box-shadow: inset 2px 4px 5px var(--hole-deep); }
-.stack { position: absolute; left: 0; right: 0; bottom: 1px; height: calc(var(--tile-size) + var(--h)); border-radius: 11px; background: repeating-linear-gradient(to top, var(--tile-side) 0 1.100px, var(--cut) 1.100px 1.600px); box-shadow: 3px 5px 6px var(--shade); transition: height .16s; }
+.stack { position: absolute; left: 0; right: 0; bottom: 1px; height: calc(var(--tile-size) + var(--h)); border-radius: 11px; background: var(--tile-side); box-shadow: 3px 5px 6px var(--shade); transition: height .16s; }
 .top { position: absolute; left: 0; right: 0; top: 0; height: var(--tile-size); border-radius: 11px; background: var(--tile); color: var(--ink); display: grid; place-items: center; padding-top: .12em; font-size: calc(var(--tile-size) * .54); font-weight: 800; line-height: 1; box-shadow: inset 0 1px 0 rgba(255,255,255,.2); }
 .slot small { position: absolute; right: 6px; bottom: 3px; font-size: 13px; font-weight: 600; line-height: 1; }
 .slot.sel .top { background: var(--accent); color: var(--on-accent); } .slot.sel small { color: inherit; }
@@ -277,3 +280,18 @@ small { font-size: 14px; color: var(--muted); }
 @keyframes fall-in { 0% { transform: translateY(-56px) rotate(-14deg); opacity: 0; } 18% { opacity: 1; } 38% { transform: none; } 44% { transform: translateY(-6px); } 50%, 78% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 .shake { animation: shake .36s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+/* Switching screens */
+.out-left, .out-right { pointer-events: none !important; }
+.out-left { animation: out-left .34s cubic-bezier(.3,.75,.2,1) both; } .out-right { animation: out-right .34s cubic-bezier(.3,.75,.2,1) both; }
+.in-right { animation: in-right .34s cubic-bezier(.3,.75,.2,1) both; } .in-left { animation: in-left .34s cubic-bezier(.3,.75,.2,1) both; }
+.out-left, .out-right, .in-left, .in-right { will-change: transform; }
+/* Side by side like pages, with the same timing, so they never overlap */
+@keyframes out-left { to { transform: translateX(-100vw); } }
+@keyframes out-right { to { transform: translateX(100vw); } }
+@keyframes in-right { from { transform: translateX(100vw); } }
+@keyframes in-left { from { transform: translateX(-100vw); } }
+@keyframes perk { 40% { transform: translateY(-4px) scale(1.12); } }
+.sheet.sink { animation: sink .2s cubic-bezier(.5,0,.9,.6) both; pointer-events: none; }
+#backdrop { transition: opacity .2s; } #backdrop.fading { opacity: 0; pointer-events: none; }
+@keyframes sink { to { transform: translateY(60%); opacity: 0; } }

@@ -179,25 +179,46 @@
     return p;
   }
 
-  /* base: shade of the ground. kind: how the ground looks. flip: may the board be turned over here?
-     It stays put where it is part of something heavy, like a rig. slow: gravity is weaker.
+  /* What a thing does when tapped on the menu. jump: how high it hops. fx: its sound. bits: what flies off.
+     gust: shakes in the wind. rush: spins up. flare: burns or smokes harder. lights: all windows on. rise: floats up. launch: takes off and comes back. */
+  var leaves = { n: 9, z: 34, spread: 26, up: 10, fall: 45, r: 2.2, s: 'a+' }, snow = { n: 12, z: 24, spread: 34, up: 50, fall: 110, r: 2.2, s: 1 };
+  var sparks = { n: 10, z: 18, spread: 26, up: 85, fall: 90, r: 1.6, s: 'lit' }, spray = { n: 10, z: 2, spread: 34, up: 75, fall: 170, r: 1.9, s: 1 };
+  var pop = { n: 12, z: 26, spread: 44, up: 80, fall: 130, r: 2.1, s: 'a' }, smoke = { n: 8, z: 2, spread: 40, up: 12, fall: -6, r: 5, s: 0.9 };
+  var REACT = {
+    tree: { gust: 1, fx: 'rustle', bits: leaves }, bush: { gust: 1, fx: 'rustle', bits: leaves }, flowers: { gust: 1, fx: 'rustle', bits: leaves }, palm: { gust: 1, fx: 'rustle', bits: leaves }, pine: { gust: 1, fx: 'rustle', bits: leaves },
+    pond: { fx: 'splash', bits: spray }, lamp: { fx: 'ding', lights: 1 }, cactus: { jump: 10, fx: 'boing' },
+    cat: { jump: 22, fx: 'meow' }, nap: { jump: 7, fx: 'meow' }, yarn: { jump: 30, fx: 'boing' }, post: { gust: 1, jump: 4, fx: 'rustle' }, cathouse: { jump: 8, fx: 'meow' }, bowl: { jump: 12, fx: 'ding' },
+    house: { lights: 1, flare: 1, fx: 'ding' }, church: { lights: 1, jump: 3, fx: 'bell' }, barn: { jump: 8, fx: 'baa' }, sheep: { jump: 20, fx: 'baa' }, mill: { rush: 16, fx: 'whirr' }, well: { fx: 'splash', bits: { n: 8, z: 10, spread: 18, up: 80, fall: 170, r: 1.8, s: 1 } },
+    lighthouse: { lights: 1, fx: 'horn' }, boat: { jump: 6, fx: 'splash', bits: spray }, ship: { jump: 4, fx: 'horn', bits: spray }, buoy: { jump: 10, fx: 'ding', bits: spray }, pier: { fx: 'splash', bits: spray }, iceberg: { jump: 5, fx: 'splash', bits: spray },
+    derrick: { lights: 1, fx: 'whirr', bits: sparks }, flare: { flare: 1, fx: 'fire', bits: { n: 10, z: 74, spread: 26, up: 60, fall: 60, r: 1.8, s: 'lit' } }, chopper: { rise: 46, rush: 20, fx: 'whirr' }, crane: { rush: 1.4, fx: 'whirr' }, tanks: { jump: 4, fx: 'ding' }, helipad: { jump: 3, fx: 'ding' },
+    tent: { gust: 1, jump: 8, fx: 'rustle' }, fire: { flare: 1, fx: 'fire', bits: sparks },
+    tower: { lights: 1, jump: 3, fx: 'ding' }, shop: { lights: 1, jump: 5, fx: 'ding' }, sign: { jump: 6, fx: 'ding' }, car: { jump: 9, fx: 'honk' }, truck: { jump: 7, fx: 'honk' }, rover: { jump: 16, fx: 'honk' },
+    hall: { lights: 1, fx: 'whirr' }, stack: { flare: 1, fx: 'horn' }, gear: { rush: 12, fx: 'whirr' },
+    peak: { jump: 3, fx: 'rustle', bits: { n: 14, z: 60, spread: 40, up: 20, fall: 90, r: 2.4, s: 1 } }, igloo: { jump: 5, fx: 'rustle', bits: snow }, snowman: { jump: 14, fx: 'boing', bits: snow }, penguin: { jump: 24, fx: 'boing' },
+    pyramid: { jump: 3, fx: 'sparkle', bits: { n: 12, z: 40, spread: 36, up: 60, fall: 100, r: 1.8, s: 'a+' } }, obelisk: { jump: 5, fx: 'sparkle' },
+    rocket: { launch: 1, fx: 'launch', bits: smoke }, dome: { lights: 1, jump: 5, fx: 'ding' }, crater: { fx: 'boing', bits: { n: 9, z: 4, spread: 26, up: 70, fall: 60, r: 2.2, s: 0.5 } }, dish: { rush: 10, fx: 'sparkle' },
+    keep: { lights: 1, gust: 1, jump: 4, fx: 'bell' }, gate: { jump: 4, fx: 'bell' }, torch: { flare: 1, fx: 'fire', bits: sparks },
+    balloon: { rise: 60, fx: 'fire' }, cloud: { fx: 'splash', rise: 8, bits: { n: 14, z: 4, spread: 24, up: 0, fall: 150, r: 1.5, s: 'a' } }, blimp: { rise: 40, fx: 'whirr' }, island: { rise: 26, gust: 1, fx: 'sparkle', bits: leaves }
+  };
+
+  /* base: shade of the ground. kind: how the ground looks.
      Sides list things evenly from one corner to the other; * marks the one in the accent color. */
   var PLACES = [
-    [{ name: 'Park', base: 0.86, flip: true, n: 'tree bush tree* flowers tree lamp tree', s: 'bush tree pond bench flowers tree', e: 'tree flowers tree stones tree', w: 'bush tree pond tree' },
-     { name: 'Cat garden', base: 0.88, flip: true, n: 'cathouse cat yarn post nap* bush', s: 'nap bowl cat* yarn nap flowers', e: 'cat* bush post cat', w: 'yarn cathouse cat nap' },
-     { name: 'Farm', base: 0.85, flip: true, n: 'tree barn silo sheep mill hay', s: 'sheep fence hay sheep fence tree', e: 'mill sheep hay tree', w: 'barn fence sheep silo' }],
-    [{ name: 'Village', base: 0.86, flip: true, n: 'house tree house* bush church tree', s: 'house well bush house* lamp tree', e: 'house tree house* lamp', w: 'tree house* well house' },
+    [{ name: 'Park', base: 0.86, n: 'tree bush tree* flowers tree lamp tree', s: 'bush tree pond bench flowers tree', e: 'tree flowers tree stones tree', w: 'bush tree pond tree' },
+     { name: 'Cat garden', base: 0.88, n: 'cathouse cat yarn post nap* bush', s: 'nap bowl cat* yarn nap flowers', e: 'cat* bush post cat', w: 'yarn cathouse cat nap' },
+     { name: 'Farm', base: 0.85, n: 'tree barn silo sheep mill hay', s: 'sheep fence hay sheep fence tree', e: 'mill sheep hay tree', w: 'barn fence sheep silo' }],
+    [{ name: 'Village', base: 0.86, n: 'house tree house* bush church tree', s: 'house well bush house* lamp tree', e: 'house tree house* lamp', w: 'tree house* well house' },
      { name: 'Harbor', base: 0.74, kind: 'sea', n: 'lighthouse buoy boat* ship buoy boat', s: 'boat buoy pier boat* buoy', e: 'ship buoy boat', w: 'boat* pier buoy boat' },
-     { name: 'Camp', base: 0.84, flip: true, n: 'pine tent* pine fire pine tent pine', s: 'logs pine tent* nap fire pine', e: 'pine tent pine logs', w: 'tent* pine fire pine' }],
+     { name: 'Camp', base: 0.84, n: 'pine tent* pine fire pine tent pine', s: 'logs pine tent* nap fire pine', e: 'pine tent pine logs', w: 'tent* pine fire pine' }],
     [{ name: 'City', base: 0.8, kind: 'road', n: 'tower tower car* sign tower* shop tower', s: 'shop car sign shop car* tower', e: 'tower car tower* shop', w: 'tower shop car* tower' },
      { name: 'Oil rig', base: 0.7, kind: 'sea', n: 'derrick buoy crane flare chopper', s: 'ship buoy tanks helipad', e: 'flare tanks buoy', w: 'crane ship buoy' },
      { name: 'Factory', base: 0.82, kind: 'road', n: 'stack hall truck stack gear stack', s: 'crates truck hall gear crates', e: 'stack gear hall', w: 'hall crates stack' }],
     [{ name: 'Mountains', base: 0.86, n: 'peak pine peak* pine pine peak', s: 'pine rock pine peak pine rock', e: 'peak pine rock peak', w: 'pine peak* pine peak' },
-     { name: 'Desert', base: 0.9, flip: true, n: 'pyramid palm cactus obelisk pyramid', s: 'cactus rock palm cactus obelisk', e: 'palm pyramid cactus', w: 'obelisk cactus palm rock' },
+     { name: 'Desert', base: 0.9, n: 'pyramid palm cactus obelisk pyramid', s: 'cactus rock palm cactus obelisk', e: 'palm pyramid cactus', w: 'obelisk cactus palm rock' },
      { name: 'Arctic', base: 0.8, kind: 'sea', n: 'iceberg penguin igloo iceberg snowman penguin', s: 'penguin snowman penguin iceberg penguin', e: 'igloo penguin iceberg', w: 'iceberg snowman penguin iceberg' }],
-    [{ name: 'Moon', base: 0.8, kind: 'stars', flip: true, slow: true, n: 'crater dish rocket rover dome', s: 'dome rover rock crater dish', e: 'crater rock dome crater', w: 'dome crater rocket rock' },
+    [{ name: 'Moon', base: 0.8, kind: 'stars', n: 'crater dish rocket rover dome', s: 'dome rover rock crater dish', e: 'crater rock dome crater', w: 'dome crater rocket rock' },
      { name: 'Castle', base: 0.8, n: 'keep wall keep gate keep wall', s: 'torch tree gate torch wall', e: 'wall keep torch tree', w: 'keep torch wall keep' },
-     { name: 'Sky', base: 0.9, kind: 'sky', flip: true, slow: true, n: 'cloud balloon* island cloud balloon', s: 'cloud balloon cloud island', e: 'balloon* cloud blimp', w: 'island cloud balloon*' }]
+     { name: 'Sky', base: 0.9, kind: 'sky', n: 'cloud balloon* island cloud balloon', s: 'cloud balloon cloud island', e: 'balloon* cloud blimp', w: 'island cloud balloon*' }]
   ];
 
   root.Scenery = {
@@ -207,7 +228,7 @@
     build: function (d, n) {
       var list = [], place = PLACES[d][n];
       ['n', 's', 'e', 'w'].forEach(function (side) {
-        var row = place[side].split(' ').map(function (w, k) { var m = MAKE[w.replace('*', '')](w.slice(-1) === '*', k); m.kind = w.replace('*', ''); return m; });
+        var row = place[side].split(' ').map(function (w, k) { var m = MAKE[w.replace('*', '')](w.slice(-1) === '*', k); m.kind = w.replace('*', ''); m.react = REACT[m.kind] || { jump: 16, fx: m.kind === 'crates' ? 'pop' : 'boing', bits: m.kind === 'crates' ? pop : null }; return m; });
         var wide = row.reduce(function (s, m) { return s + m.r * 2; }, 0), gap = Math.max(0, 400 - wide) / row.length, x = -200 + gap / 2, near = false;
         row.forEach(function (m, k) {
           near = !near;

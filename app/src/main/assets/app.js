@@ -268,21 +268,43 @@
   /* ---------- navigation ---------- */
   var SCREENS = { play: renderPlay, awards: renderAwards, profile: renderProfile, ranks: renderRanks, game: function () { layout(); renderGame(); } };
   var screen = '', sheet = null;
+  var ORDER = { play: 0, awards: 1, profile: 2, ranks: 3 }, settle = null;
+  function moveEnd(node, cls, ms, then) {       // play a one-off animation class, then tidy up
+    node.classList.add(cls);
+    var t = setTimeout(end, ms);
+    function end() { clearTimeout(t); node.classList.remove(cls); if (then) then(); }
+    return end;
+  }
   function show(name) {
+    if (settle) { settle(); settle = null; }    // a switch still under way ends at once
     if (name === 'awards') { S.fresh = 0; save(); }
+    var from = screen, slide = !calm && from !== name && from in ORDER && name in ORDER;
     screen = name;
-    Object.keys(SCREENS).forEach(function (k) { $(k).hidden = k !== name; });
-    $('tabs').hidden = name === 'game' || name === 'ranks';
-    Array.prototype.forEach.call($('tabs').children, function (b) {
+    Object.keys(SCREENS).forEach(function (k) { $(k).hidden = k !== name && !(slide && k === from); });
+    var bar = name === 'game' || name === 'ranks';
+    if (!slide) $('tabs').hidden = bar; else $('tabs').hidden = false;
+    $('tabs').classList.toggle('down', bar);
+    if (name in ORDER) $('tabs').style.setProperty('--tab', Math.min(2, ORDER[name]));
+    Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) {
       if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       b.classList.toggle('dot', b.dataset.tab === 'awards' && S.fresh > 0);
     });
     if (name !== 'profile') $(name).scrollTop = 0;
-    Scene.on(name === 'play' || name === 'game');
+    Scene.on(name === 'play' || name === 'game' || (slide && from === 'play'));
     SCREENS[name]();
+    if (slide) {                                // both screens move the same way, the scene with the play tab
+      var right = ORDER[name] > ORDER[from], a = right ? 'out-left' : 'out-right', b = right ? 'in-right' : 'in-left', ends = [];
+      ends.push(moveEnd($(from), a, 350, function () { if (screen !== from) $(from).hidden = true; if (screen === 'ranks') $('tabs').hidden = true; }));
+      ends.push(moveEnd($(name), b, 350));
+      if (from === 'play') ends.push(moveEnd($('scene'), a, 350, function () { if (screen !== 'play' && screen !== 'game') Scene.on(false); }));
+      if (name === 'play') ends.push(moveEnd($('scene'), b, 350));
+      settle = function () { ends.forEach(function (f) { f(); }); };
+    }
     last = performance.now();
   }
+  var sinking = null;
   function open(name) {
+    if (sinking) sinking();
     if (sheet) $('sheet-' + sheet).hidden = true;
     sheet = name;
     $('backdrop').hidden = false;
@@ -291,9 +313,11 @@
   }
   function close() {
     if (!sheet) return;
-    $('sheet-' + sheet).hidden = true;
-    $('backdrop').hidden = true;
+    var node = $('sheet-' + sheet), back = $('backdrop');
     sheet = null;
+    back.classList.add('fading');
+    var end = moveEnd(node, 'sink', calm ? 0 : 200, function () { node.hidden = true; back.hidden = true; back.classList.remove('fading'); sinking = null; });
+    sinking = end;
   }
   var toastTimer = 0;
   function toast(text) {
@@ -723,7 +747,7 @@
   buildGame(); layout(); applyTheme();
   show('play');
   addEventListener('resize', function () { cancelDrag(); layout(); if (screen === 'play') renderPlay(); else if (screen === 'game') Scene.settle(view()); });
-  Array.prototype.forEach.call($('tabs').children, function (b) { b.onclick = function () { show(b.dataset.tab); }; });
+  Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) { b.onclick = function () { if (screen !== b.dataset.tab) show(b.dataset.tab); }; });
   $('toProfile').onclick = function () { show('profile'); };
   $('toRanks').onclick = function () { show('ranks'); };
   $('ranksBack').onclick = function () { show('profile'); };
@@ -736,7 +760,7 @@
   // Every button without a sound of its own clicks.
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
-    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') sfx('tap');
+    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') { sfx('tap'); if (b.closest('#tabs, #toRanks, #ranksBack, #toProfile')) sfx('slide'); }
   }, true);
   requestAnimationFrame(function () { requestAnimationFrame(ready); });   // the first picture is on screen
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
