@@ -67,12 +67,19 @@
   </dl>
   <h2>Color</h2><div id="accents" class="picks"></div>
   <h2>Frame</h2><div id="frames" class="picks wide"></div>
+  <h2 id="placesTitle">Background</h2><div id="placesList"></div>
   <h2>Picture</h2><div id="pictures" class="picks"></div>
   <input id="photoInput" type="file" accept="image/*" hidden>
   <button id="photoBtn" class="btn">Choose a photo</button>
   <h2>Sound</h2><div id="sounds" class="segment pair"></div>
-  <h2>Scenery</h2><div id="motions" class="segment pair"></div>
+  <h2>Motion</h2><div id="motions" class="segment pair"></div>
   <h2>Theme</h2><div id="themes" class="segment"></div>
+  <h2>Updates</h2>
+  <p class="note" id="updNow"></p>
+  <button id="updCheck" class="btn"></button>
+  <p class="note" id="updText" role="status"></p>
+  <div id="channels" class="segment pair"></div>
+  <p class="note" id="updWhich"></p>
 </main>
 
 <!-- Ranks, opened from Profile -->
@@ -116,6 +123,13 @@
   <div id="levels" class="list"></div>
 </section>
 
+<section id="sheet-update" class="sheet" role="dialog" aria-label="Update" hidden>
+  <h2 id="updTitle"></h2>
+  <ul id="updNotes" class="awards"></ul>
+  <button id="updGo" class="btn primary"></button>
+  <button id="updLater" class="btn">Not now</button>
+</section>
+
 <section id="sheet-result" class="sheet" role="dialog" aria-label="Result" hidden>
   <div id="rBadge" class="rbadge"></div>
   <h2 id="rTitle"></h2>
@@ -131,6 +145,7 @@
   <button id="toMenu" class="btn">Menu</button>
 </section>
 
+<script src="version.js"></script>
 <script src="engine.js"></script>
 <script src="art.js"></script>
 <script src="sound.js"></script>

@@ -249,6 +249,12 @@
     return (side === 'n' ? -c : side === 's' ? c : side === 'e' ? s : -s) > 0;
   }
   function radius() { return geo.board * 0.707 + 78; }
+  function sea() {                                                // where the waves are: always the same spots, never under the board
+    var seed = 7, far = geo.board / 2 + BAND, list = [];
+    function roll() { seed = seed * 16807 % 2147483647; return seed / 2147483647 * 2 - 1; }
+    while (list.length < 64) { var x = roll() * far, y = roll() * far; if (Math.abs(x) > geo.board / 2 + 12 || Math.abs(y) > geo.board / 2 + 12) list.push([x, y]); }
+    return list;
+  }
   function drawGround(g, time) {
     var r = radius(), i, t = alive ? time / 1000 : 0, half = geo.board / 2;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -570,6 +576,18 @@
       canvas.width = still.width = Math.round(W * dpr); canvas.height = still.height = Math.round(H * dpr);
       ready = true; dirty = true; wake();
     },
+    /* Draws a small picture of a place on another canvas, then puts everything back. */
+    preview: function (node, d, n) {
+      var keep = { cam: cam, here: here, props: props, gone: gone, bits: bits, rings: rings, tiles: tiles, dpr: dpr, W: W, H: H, alive: alive, showBoard: showBoard, waves: waves, old: boardOld };
+      var w = 150, h = 120, g = node.getContext('2d'), r = geo.board * 0.707 + 78;
+      node.width = w * 2; node.height = h * 2; dpr = 2; W = w; H = h;
+      here = root.Scenery.info(d, n); props = root.Scenery.build(d, n); props.forEach(function (p) { p.place = here; });
+      cam = { x: w / 2, y: h * 0.56, k: w * 1.02 / (2 * r), yaw: YAW, tilt: TILT, n: 1, s: 1, e: 1, ground: 1 };
+      gone = []; bits = []; rings = []; alive = false; showBoard = true; waves = sea();
+      tiles = new Array(81).fill(null); for (var i = 2; i < 81; i += 5) tiles[i] = { v: 1 + i * 7 % 9, fixed: i % 3 > 0 };
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, node.width, node.height); drawWorld(g, 1000, true);
+      cam = keep.cam; here = keep.here; props = keep.props; gone = keep.gone; bits = keep.bits; rings = keep.rings; tiles = keep.tiles; dpr = keep.dpr; W = keep.W; H = keep.H; alive = keep.alive; showBoard = keep.showBoard; waves = keep.waves; boardOld = keep.old;
+    },
     /* Still scenery saves battery. */
     animate: function (yes) { alive = yes && !calm; dirty = true; wake(); },
     colors: function (c) { col = c; learn(c.accent); dirty = true; wake(); },
@@ -579,10 +597,10 @@
       if (theme === d + '/' + n) return;
       bits = []; rings = [];
       theme = d + '/' + n; here = root.Scenery.info(d, n);
-      var time = now(), i, seed = 7, far = geo.board / 2 + BAND;
+      var time = now();
       gone = instant || calm ? [] : props; gone.forEach(function (p) { p.act = 'shrink'; p.at = time + Math.random() * 160; });
       props = root.Scenery.build(d, n);
-      for (waves = []; waves.length < 64;) { seed = seed * 16807 % 2147483647; i = seed / 2147483647 * 2 - 1; seed = seed * 16807 % 2147483647; var y = (seed / 2147483647 * 2 - 1) * far; if (Math.abs(i * far) > geo.board / 2 + 12 || Math.abs(y) > geo.board / 2 + 12) waves.push([i * far, y]); }
+      waves = sea();
       props.forEach(function (p) {
         p.place = here;
         if (!instant && !calm) { p.act = 'grow'; p.at = time + 260 + Math.random() * 520; }

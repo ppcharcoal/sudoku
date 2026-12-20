@@ -1,0 +1,12 @@
+{
+ "version": "2.5",
+ "code": 7,
+ "shell": 1,
+ "size": 240431,
+ "sha256": "48c07c43cc06a10a4ff3f37b9624708d47fa59a4e8ae1b6d3d7b83ba18303a31",
+ "signature": "Pdy4KikuD51SSq8Juve0GZDTS08G8ZR8fysfubQYXdOILT/UerH1XJhQ67QBR5gtBtPc0NUIESo0ZhUYoSZoItk65OcLXfeUmyTYjfERbeZedTcyl+Dcqt1YEMIUhMy8PTeD0ipaSAwMHjkgAs3yk6mEqrIZAs/J/DVAsSeuDwj+BAF2LWti3tNELnGPdX+yaXMnGgX1gA9WHCc31Z/5O+pwJQJcjoPWY3bHuSjo51cCZGBkThCIW/A1KcHQJfktb5Jf+fhgmP0xn3QTt1Mt9fnuPCRsgGdZj+Va+1qUSy8o4iJrfk16NOGbuQgBnHUEG696iH07loSR9B0oOHvMJg==",
+ "notes": [
+  "Updates inside the app, with release and testing versions",
+  "Choose your background once you have beaten a difficulty"
+ ]
+}

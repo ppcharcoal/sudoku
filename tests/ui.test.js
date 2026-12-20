@@ -2,7 +2,8 @@
 const { chromium } = require('playwright');
 const assert = require('assert'), path = require('path');
 const out = process.argv[2];
-const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.html');
+// PAGE=updates/games/<code>.html tests a published version instead of the source.
+const url = 'file://' + path.resolve(process.env.PAGE || path.join(__dirname, '../app/src/main/assets/index.html'));
 
 (async () => {
   const browser = await chromium.launch();
@@ -138,7 +139,7 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     assert.strictEqual(s.history.length, 1); assert.strictEqual(s.history[0].m, 1);
     assert.strictEqual(s.history[0].p, Math.round(110 * Math.min(1.3, 1 + (1 - s.history[0].t / 840) * 0.6) * 0.92));
     assert.deepStrictEqual(s.got.sort(), ['beat0', 'beat1', 'beat2', 'rank0']);
-    assert.match(await page.textContent('#rUnlocks'), /ExpertDifficulty unlocked/);
+    assert.match(await page.textContent('#rUnlocks'), /ExpertDifficulty unlocked/); assert.match(await page.textContent('#rUnlocks'), /City, Oil rig, Factory/);
     assert(!/Elo is/.test(await page.textContent('#sheet-result')), 'no Elo explanation on the result');
     await page.tap('#rUnlocks [aria-label="Use Orange color"]'); assert.strictEqual((await state()).accent, 'orange');
     assert.strictEqual(await page.evaluate(() => onBack()), true);
@@ -160,6 +161,17 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     await page.tap('#accents .locked >> nth=0'); await page.waitForTimeout(250);
     assert.strictEqual((await state()).accent, 'orange'); assert.match(await page.textContent('#toast'), /to unlock/); await shot('profile'); await page.waitForTimeout(100);
     await page.tap('#frames .pick[aria-label=Bronze]'); assert.strictEqual((await state()).frame, 'rank0');
+
+    // Backgrounds: open for beaten difficulties only, and used in every difficulty.
+    await page.evaluate(() => document.querySelector('[data-place="3/0"]').click()); assert.strictEqual((await state()).place, 'random'); assert.match(await page.textContent('#toast'), /Beat Expert/);
+    await page.evaluate(() => document.querySelector('[data-place="2/1"]').click()); assert.strictEqual((await state()).place, '2/1');
+    await page.waitForTimeout(500); await page.evaluate(() => { document.querySelector('#profile').scrollTop = document.querySelector('#placesTitle').offsetTop - 12; }); await page.waitForTimeout(700); await shot('places');
+    assert(await page.evaluate(() => { const c = document.querySelector('[data-place="0/1"] canvas'), d = c.getContext('2d').getImageData(150, 120, 1, 1).data; return d[3] > 0; }), 'previews are drawn');
+    await page.tap('[data-tab=play]'); await page.waitForTimeout(500); assert.strictEqual(await page.evaluate(() => Scene.look().place), 'Oil rig');
+    await page.tap('#newGame'); await page.waitForTimeout(350); await page.tap('.level >> nth=0'); await page.waitForTimeout(2300);
+    assert.strictEqual((await state()).game.diff, 0); assert.strictEqual(await page.evaluate(() => Scene.look().place), 'Oil rig'); await page.tap('#back'); await page.waitForTimeout(900);
+    await page.tap('[data-tab=profile]'); await page.waitForTimeout(400);
+    await page.evaluate(() => { document.querySelector('#profile').scrollTop = 99999; }); await page.waitForTimeout(150); await shot('updates');
 
     // Version 1 save: stats carry over and earned achievements are credited.
     await restart(() => ({ name: 'Maja', avatar: 2, theme: 'dark', xp: 4200, played: 5.2e7, beaten: [12, 20, 31, 9, 2], game: null,

@@ -1,8 +1,8 @@
 # Sudoku for Android
 
-Drag numbers onto the board, earn Elo and climb five ranks. Works offline, needs no permissions, runs on Android 7 and newer.
+Drag numbers onto the board, earn Elo and climb five ranks. Works offline and runs on Android 7 and newer. It only goes online when you check for updates.
 
-**[Download sudoku.apk](https://github.com/ppcharcoal/sudoku/raw/main/sudoku.apk)**. Open it on your phone and allow installs from your browser when Android asks.
+**Release: [download sudoku.apk](https://github.com/ppcharcoal/sudoku/raw/main/sudoku.apk)**. Open it on your phone and allow installs from your browser when Android asks.
 
 ![Games, notes mode, turning the menu, dark theme](docs/screens.png)
 
@@ -18,6 +18,17 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline, needs
 - Each difficulty has three places, and every new game picks another one: park, cat garden, farm; village, harbor, camp; city, oil rig, factory; mountains, desert, arctic; moon, castle, sky. They take the color of your accent. Moving scenery can be turned off in the Profile tab.
 - Sound can be turned off in the Profile tab.
 - The back arrow pauses the game. Continue it from the menu at any time, even after closing the app. The clock only runs while the board is open.
+
+- Beating a difficulty for the first time unlocks its three backgrounds. Choose one in the Profile tab to use it in every game, or leave it on Random.
+
+## Updates
+
+Profile, Updates, Check for updates fetches a new version straight into the app, without a new APK. This needs the repository to be public.
+
+- **Release** versions are approved. **Testing** versions arrive first; pick the channel under the button. The newest testing APK is [updates/sudoku-testing.apk](updates/sudoku-testing.apk).
+- `./publish.sh testing` publishes the current code as a testing version. `./publish.sh release` approves the newest testing version, so everybody gets exactly the file that was tested.
+- Every version is signed with the app's key. The app refuses a file that was changed or signed by anyone else, and goes back to its built-in version if a new one fails to start.
+- A version that needs something new from the Android part (`SHELL` in `MainActivity.java`) still needs a new APK. The app says so when that happens.
 
 ## Scoring
 
@@ -58,6 +69,6 @@ Each of the 18 achievements unlocks an accent color or a profile picture frame. 
 
 ## Building
 
-`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`, the 3D scene is in `scene.js` and `scenery.js`, and the sounds are generated in `sound.js`. Tests: `node tests/engine.test.js`, and `tests/ui.test.js` and `tests/sound.test.js` (these need Playwright).
+`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`, the 3D scene is in `scene.js` and `scenery.js`, and the sounds are generated in `sound.js`. Tests: `node tests/engine.test.js`, and `tests/ui.test.js` and `tests/sound.test.js` (these need Playwright), `tests/update.test.js` for the update screen, and `tests/java/UpdaterTest.java` for downloading and signature checks.
 
 The font is [Overpass](FONT-LICENSE.txt), under the SIL Open Font License.

@@ -21,7 +21,7 @@
   }
 
   var S = {
-    name: 'Player', avatar: 0, theme: null, accent: 'mono', frame: 'none', sound: true, motion: true, pick: 0, places: [0, 0, 0, 0, 0], made: [],
+    name: 'Player', avatar: 0, theme: null, accent: 'mono', frame: 'none', sound: true, motion: true, pick: 0, places: [0, 0, 0, 0, 0], made: [], place: 'random', channel: 'release', last: 0,
     xp: 0, beaten: [0, 0, 0, 0, 0], flawless: null, best: 0, got: [], fresh: 0, played: 0, history: [], game: null
   };
   var photo = load('photo') || '';
@@ -88,6 +88,49 @@
     else i.appendChild(el('span', '', (Array.from(S.name.trim())[0] || 'P').toUpperCase())).style.paddingTop = '.14em';
   }
 
+  /* ---------- backgrounds ---------- */
+  function hasPlaces(d) { return S.beaten[d] > 0; }                       // beating a difficulty opens its three places
+  /* Where a game of this difficulty is played: the chosen place, or one of its own. */
+  function placeOf(diff, own) {
+    var p = /^([0-4])\/([0-2])$/.exec(S.place);
+    return p && hasPlaces(+p[1]) ? [+p[1], +p[2]] : [diff, own == null ? S.places[diff] : own];
+  }
+  function setPlace(diff, instant) { var p = placeOf(diff); Scene.theme(p[0], p[1], instant); }
+  var drawnFor = '';
+  function renderPlaces() {
+    var box = $('placesList'), look = S.accent + isDark(), again = drawnFor === look && box.childElementCount;
+    if (!again) {
+      drawnFor = look; box.textContent = '';
+      var any = el('button', 'place wide'), words = el('span', '', 'Random');
+      words.appendChild(el('small', '', 'A different place for every new game')); any.innerHTML = A.shape(0); any.appendChild(words);
+      any.dataset.place = 'random'; box.appendChild(any);
+      E.DIFFS.forEach(function (d, i) {
+        box.appendChild(el('h3', '', d.name));
+        var row = box.appendChild(el('div', 'places'));
+        for (var n = 0; n < Scenery.count; n++) {
+          var b = el('button', 'place'), c = b.appendChild(el('canvas'));
+          b.appendChild(el('span', '', Scenery.info(i, n).name)); b.dataset.place = i + '/' + n; row.appendChild(b);
+          paintLater(c, i, n, look);
+        }
+      });
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('.place'), function (b) {
+      var id = b.dataset.place, d = +id[0], open = id === 'random' || hasPlaces(d), lock = b.querySelector('.lock');
+      b.classList.toggle('locked', !open);
+      if (!open && !lock) b.appendChild(icon('i-lock', 'lock')); else if (open && lock) lock.remove();
+      b.setAttribute('aria-pressed', id === (hasPlaces(+S.place[0]) ? S.place : 'random'));
+      b.onclick = function () {
+        if (!open) { sfx('locked'); toast('Beat ' + E.DIFFS[d].name + ' to unlock its backgrounds.'); return; }
+        S.place = id; save(); haptic('tick'); sfx('unlock'); renderPlaces();
+      };
+    });
+  }
+  var paintQueue = [];
+  function paintLater(node, d, n, look) {                                 // one picture per frame, so the page stays smooth
+    paintQueue.push(function () { if (look === drawnFor) Scene.preview(node, d, n); });
+    if (paintQueue.length === 1) setTimeout(function next() { paintQueue[0](); paintQueue.shift(); if (paintQueue.length) requestAnimationFrame(next); }, 380);
+  }
+
   /* ---------- play tab ---------- */
   var themed = false;
   function renderPlay() {
@@ -99,7 +142,7 @@
     var from = leftBoard; leftBoard = null;
     if (from) replay($('play'), 'entering', 800);
     if (!from && S.game) S.pick = S.game.diff;
-    Scene.theme(S.pick, S.places[S.pick], !themed); themed = true;
+    setPlace(S.pick, !themed); themed = true;
     Scene.menu($('stage').getBoundingClientRect(), from, G);
   }
   function openNew() {
@@ -171,6 +214,7 @@
     options($('accents'), E.ACCENTS, 'accent', function (a) { return disc(a); });
     options($('frames'), E.FRAMES, 'frame', function (f) { var p = el('span', 'pic'); paintPic(p, S.avatar, f.id); return p; });
 
+    renderPlaces(); renderUpdates();
     var box = $('pictures'); box.textContent = '';
     (photo ? ['photo'] : []).concat([0, 1, 2, 3, 4, 5]).forEach(function (o) {
       var b = el('button', 'pick'), p = el('span', 'pic');
@@ -238,6 +282,60 @@
     img.onerror = function () { URL.revokeObjectURL(url); toast('That file could not be opened. Choose a JPG or PNG photo.'); };
     img.src = url;
   };
+
+  /* ---------- updates ----------
+     The app fetches the description of the newest version in the chosen channel. The game itself is one
+     signed file: the app checks it, stores it and opens it. Saves are kept apart, so nothing is lost. */
+  var V = window.VERSION, canUpdate = !!(native && native.checkUpdate), found = null, updBusy = '', updSay = '';
+  function renderUpdates() {
+    $('updNow').textContent = 'You have version ' + V.name + '.';
+    $('updCheck').textContent = updBusy || 'Check for updates';
+    $('updCheck').disabled = !!updBusy;
+    $('updText').textContent = canUpdate ? updSay : 'Updates work in the Android app.';
+    var box = $('channels'); box.textContent = '';
+    [['release', 'Release'], ['testing', 'Testing']].forEach(function (t) {
+      var b = el('button', '', t[1]);
+      b.setAttribute('aria-pressed', S.channel === t[0]);
+      b.onclick = function () { S.channel = t[0]; updSay = ''; save(); renderUpdates(); };
+      box.appendChild(b);
+    });
+    $('updWhich').textContent = S.channel === 'testing' ? 'Testing versions arrive first and may have bugs.' : 'Release versions are finished and approved.';
+  }
+  function updState(busy, say) { updBusy = busy; updSay = say; renderUpdates(); }
+  $('updCheck').onclick = function () {
+    if (!canUpdate) { renderUpdates(); return; }
+    updState('Checking', ''); native.checkUpdate(S.channel);
+  };
+  window.onUpdate = function (step, text) {
+    text = decodeURIComponent(escape(atob(text)));
+    if (step === 'found') {
+      try { found = JSON.parse(text); } catch (e) { found = null; }
+      if (!found || !(found.code > 0)) updState('', 'No update information was found. Try again later.');
+      else if (found.code <= V.code) updState('', found.code === V.code ? 'This is the newest ' + S.channel + ' version.' : 'You are ahead: the newest ' + S.channel + ' version is ' + found.version + '.');
+      else { updState('', 'Version ' + found.version + ' is available.'); offer(); }
+    } else if (step === 'ready') {
+      updState('', ''); S.last = V.code; save(); busy('Updating to ' + found.version);
+      setTimeout(function () { native.restart(); }, 700);
+    } else if (step === 'refused') {
+      close(); updState('', 'The update did not pass its safety check, so nothing was changed. Try again later.');
+    } else updState('', /status/.test(text) ? 'The update files could not be found. Try again later.' : 'Could not reach GitHub. Check your internet connection.');
+  };
+  function offer() {
+    var big = found.shell > native.shell();      // needs something only a new app file can bring
+    $('updTitle').textContent = 'Version ' + found.version;
+    var list = $('updNotes'); list.textContent = '';
+    (big ? ['This one needs a new app file. Your progress stays when you install it over this version.'] : found.notes || []).forEach(function (n) { list.appendChild(el('li', '', String(n))); });
+    list.hidden = !list.childElementCount;
+    $('updGo').textContent = big ? 'Open download page' : 'Update now, ' + Math.max(1, Math.round(found.size / 1024)) + ' KB';
+    $('updGo').disabled = false;
+    $('updGo').onclick = function () {
+      if (big) { native.openDownload(); close(); return; }
+      $('updGo').disabled = true; $('updGo').textContent = 'Downloading';
+      native.installUpdate(found.code, found.shell, found.sha256, found.signature);
+    };
+    sfx('open'); open('update');
+  }
+  $('updLater').onclick = close;
 
   /* ---------- ranks ---------- */
   function table(box, rows, head) {
@@ -341,7 +439,7 @@
     entering = true; $('game').classList.add('entering');
     show('game');
     var run = G, v = settled();
-    Scene.theme(G.diff, S.places[G.diff]);
+    setPlace(G.diff);
     Scene.play(v, G, function () {
       if (!entering || run !== G) return;
       entering = false; $('game').classList.remove('entering'); last = performance.now();
@@ -369,7 +467,7 @@
     var place = (S.places[diff] + 1 + Math.floor(Math.random() * 2)) % Scenery.count, known = S.made[diff];
     // Making a puzzle is usually instant. Where it is not, or not known yet for a hard one, say what is happening.
     if (known > 160 || (known == null && diff > 1)) {
-      busy(Scenery.info(diff, place).name);
+      var where = placeOf(diff, place); busy(Scenery.info(where[0], where[1]).name);
       setTimeout(function () { make(diff, place, fromMenu); setTimeout(ready, 420); }, 80);
     } else make(diff, place, fromMenu);
   }
@@ -386,7 +484,7 @@
     sel = 0; selCell = -1; noting = false;
     save(); close();
     if (fromMenu) { enter(); return; }
-    S.pick = diff; show('game'); Scene.theme(diff, S.places[diff]); Scene.settle(view()); sfx('swing');
+    S.pick = diff; show('game'); setPlace(diff); Scene.settle(view()); sfx('swing');
     cells.forEach(function (c, i) { if (G.grid[i]) { var w = (E.ROW[i] + E.COL[i]) * 0.032; wave(c, 'deal', w, 900); setTimeout(sfx, w * 1000 + 340, 'deal'); } });
   }
   function resume() { G = S.game; sel = 0; selCell = -1; enter(); }
@@ -682,6 +780,7 @@
     var opens = next && !E.unlocked(S.beaten, next.id) ? next : null;
     G.done = true;
     S.history = S.history.concat({ p: s.points, d: G.diff, t: sec, m: G.mistakes }).slice(-E.WINDOW);
+    var firstWin = !S.beaten[G.diff];
     S.xp += d.xp; S.beaten[G.diff]++; if (!G.mistakes) S.flawless[G.diff]++;
     S.game = null;
     var fresh = award();
@@ -698,27 +797,35 @@
     $('rXp').textContent = (up ? 'Level up! ' : '') + '+' + d.xp + ' EXP';
     $('rBar').style.width = (up ? 0 : 100 * lv0.into / lv0.need) + '%';
     $('again').textContent = 'Play another ' + d.name;
-    renderUnlocks(fresh, opens);
+    renderUnlocks(fresh, opens, firstWin ? G.diff : null);
     resultTimer = setTimeout(function () {
-      haptic('win'); open('result'); sfx(r1 > r0 ? 'rankup' : fresh.length || opens ? 'unlock' : 'open');
+      haptic('win'); open('result'); sfx(r1 > r0 ? 'rankup' : fresh.length || opens || firstWin ? 'unlock' : 'open');
       setTimeout(function () { $('rBar').style.width = 100 * lv.into / lv.need + '%'; }, 300);
     }, 1750);
   }
-  function renderUnlocks(list, opens) {
+  function renderUnlocks(list, opens, scenes) {
     var box = $('rUnlocks'); box.textContent = '';
-    box.className = list.length || opens ? 'awards' : '';
+    box.className = list.length || opens || scenes != null ? 'awards' : '';
     if (opens) {
       var o = el('div', 'award'), t = el('span', 'grow'), go = el('button', 'btn', 'Play');
       t.appendChild(el('b', '', opens.name)); t.appendChild(el('small', '', 'Difficulty unlocked'));
       go.setAttribute('aria-label', 'Play ' + opens.name); go.onclick = function () { start(opens.id); };
       var pic = art('reward', A.shape(opens.id)); o.appendChild(pic); o.appendChild(t); o.appendChild(go); box.appendChild(o);
     }
+    if (scenes != null) {
+      var w = el('div', 'award'), v = el('span', 'grow'), pickIt = el('button', 'btn', 'Choose'), img = el('span', 'reward'), names = [0, 1, 2].map(function (n) { return Scenery.info(scenes, n).name; });
+      img.appendChild(el('canvas')).style.cssText = 'width:52px;height:42px'; Scene.preview(img.firstChild, scenes, 0);
+      v.appendChild(el('b', '', '3 backgrounds')); v.appendChild(el('small', '', names.join(', ')));
+      pickIt.setAttribute('aria-label', 'Choose a background');
+      pickIt.onclick = function () { toMenu(); show('profile'); setTimeout(function () { $('profile').scrollTo({ top: $('placesTitle').offsetTop - 12, behavior: calm ? 'auto' : 'smooth' }); }, 380); };
+      w.appendChild(img); w.appendChild(v); w.appendChild(pickIt); box.appendChild(w);
+    }
     list.forEach(function (a) {
       var key = a.accent ? 'accent' : 'frame', row = el('div', 'award got'), g = el('span', 'grow');
       var b = el('button', 'btn', S[key] === a[key] ? 'In use' : 'Use');
       g.appendChild(el('b', '', a.name)); g.appendChild(el('small', '', rewardName(a) + ' unlocked'));
       b.setAttribute('aria-label', 'Use ' + rewardName(a));
-      b.onclick = function () { wear(key, a[key]); renderUnlocks(list, opens); };
+      b.onclick = function () { wear(key, a[key]); renderUnlocks(list, opens, scenes); };
       row.appendChild(rewardArt(a)); row.appendChild(g); row.appendChild(b);
       box.appendChild(row);
     });
@@ -760,8 +867,13 @@
   // Every button without a sound of its own clicks.
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
-    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') { sfx('tap'); if (b.closest('#tabs, #toRanks, #ranksBack, #toProfile')) sfx('slide'); }
+    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage, #placesList') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') { sfx('tap'); if (b.closest('#tabs, #toRanks, #ranksBack, #toProfile')) sfx('slide'); }
   }, true);
-  requestAnimationFrame(function () { requestAnimationFrame(ready); });   // the first picture is on screen
+  if (native && native.started) native.started();   // everything above ran, so this version works
+  requestAnimationFrame(function () { requestAnimationFrame(function () {  // the first picture is on screen
+    ready();
+    if (S.last && S.last < V.code) toast('Updated to version ' + V.name + '.');
+    if (S.last) { S.last = 0; save(); }
+  }); });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 })();
