@@ -6,7 +6,7 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline, needs
 
 ![Games, notes mode, turning the menu, dark theme](docs/screens.png)
 
-![Twelve of the fifteen places](docs/places.png)
+![Nine of the fifteen places, in light and dark](docs/places.png)
 
 ## Playing
 
