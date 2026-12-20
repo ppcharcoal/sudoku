@@ -197,7 +197,45 @@
     return { level: l, into: xp, need: need(l) };
   }
 
+  /* ---------- achievements ----------
+     stats: { beaten: [5 counts], flawless: [5 counts], best: highest rank index reached }.
+     Each one unlocks an accent color or a profile picture frame. */
+  var ACCENTS = [
+    { id: 'mono',   name: 'Mono',   light: '#1d1d1d', dark: '#f4f4f4' },
+    { id: 'green',  name: 'Green',  light: '#1b8547', dark: '#5fd48c' },
+    { id: 'blue',   name: 'Blue',   light: '#1f62cc', dark: '#78acff' },
+    { id: 'orange', name: 'Orange', light: '#c84e08', dark: '#ff9d55' },
+    { id: 'purple', name: 'Purple', light: '#7840c2', dark: '#be96ff' },
+    { id: 'red',    name: 'Red',    light: '#cf2832', dark: '#ff7474' },
+    { id: 'teal',   name: 'Teal',   light: '#0b7c84', dark: '#52d3d8' },
+    { id: 'pink',   name: 'Pink',   light: '#c72c78', dark: '#ff8ac2' },
+    { id: 'yellow', name: 'Yellow', light: '#8f6600', dark: '#f7ca45' }
+  ];
+  var FRAMES = [{ id: 'none', name: 'No frame' }];
+  var ACHS = [];
+  function total(s) { return s.beaten.reduce(function (a, b) { return a + b; }, 0); }
+  DIFFS.forEach(function (d, i) {
+    ACHS.push({ id: 'beat' + i, group: 'Difficulties', name: d.name + ' beaten', how: 'Beat ' + (i === 0 || i === 3 ? 'an ' : 'a ') + d.name + ' puzzle',
+      accent: ACCENTS[i + 1].id, art: ['shape', i], now: function (s) { return s.beaten[i]; }, goal: 1 });
+  });
+  DIFFS.forEach(function (d, i) {
+    FRAMES.push({ id: 'line' + i, name: ['Beads', 'Spikes', 'Square', 'Gear', 'Crown'][i] });
+    ACHS.push({ id: 'clean' + i, group: 'No mistakes', name: 'Flawless ' + d.name, how: 'Beat ' + (i === 0 || i === 3 ? 'an ' : 'a ') + d.name + ' puzzle without mistakes',
+      frame: 'line' + i, art: ['clean', i], now: function (s) { return s.flawless[i]; }, goal: 1 });
+  });
+  [10, 50, 100].forEach(function (n, i) {
+    ACHS.push({ id: 'total' + n, group: 'Puzzles beaten', name: n + ' puzzles', how: 'Beat ' + n + ' puzzles',
+      accent: ACCENTS[i + 6].id, art: ['count', n], now: total, goal: n });
+  });
+  RANKS.forEach(function (r, i) {
+    FRAMES.push({ id: 'rank' + i, name: r.name });
+    ACHS.push({ id: 'rank' + i, group: 'Ranks', name: r.name, how: i ? 'Reach ' + r.name : 'Beat your first puzzle',
+      frame: 'rank' + i, art: ['badge', i], now: function (s) { return total(s) && s.best >= i ? 1 : 0; }, goal: 1 });
+  });
+  function earned(s) { return ACHS.filter(function (a) { return a.now(s) >= a.goal; }); }
+
   var api = {
+    ACCENTS: ACCENTS, FRAMES: FRAMES, ACHS: ACHS, earned: earned, total: total,
     DIFFS: DIFFS, RANKS: RANKS, WINDOW: WINDOW, ROW: ROW, COL: COL, BOX: BOX, PEERS: PEERS, UNITS: UNITS,
     generate: generate, countSolutions: countSolutions, grade: grade,
     score: score, elo: elo, rankOf: rankOf, levelOf: levelOf

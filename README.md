@@ -4,12 +4,13 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline, needs
 
 **[Download sudoku.apk](https://github.com/ppcharcoal/sudoku/raw/main/sudoku.apk)**. Open it on your phone and allow installs from your browser when Android asks.
 
-![Menu, dragging a number, result and dark theme](docs/screens.png)
+![Difficulty map, dropping a tile, profile and ranks](docs/screens.png)
 
 ## Playing
 
-- Drag a number from the bottom of the screen onto the board. The outline shows the square it will land in.
-- A wrong number shakes, returns to the tray and counts as one mistake.
+- Pick a difficulty on the map and press Play.
+- Drag a number tile from its stack onto the board. The outline shows the hole it will fall into.
+- A wrong number rattles, hops back to its stack and counts as one mistake.
 - Tap a number to highlight it on the board. Turn on Notes to drop pencil marks instead.
 - The back arrow pauses the game. Continue it from the menu at any time, even after closing the app. The clock only runs while the board is open.
 
@@ -39,8 +40,19 @@ Elo is the sum of points from your last 25 wins.
 
 Easy games alone stop at Silver, Medium at Gold and Hard at Platinum. Diamond takes Expert or Master wins.
 
+## Achievements
+
+Each of the 18 achievements unlocks an accent color or a profile picture frame. Choose them in the Profile tab.
+
+| Achievement | Reward |
+|---|---|
+| Beat Easy, Medium, Hard, Expert, Master | Green, Blue, Orange, Purple, Red |
+| Beat 10, 50, 100 puzzles | Teal, Pink, Yellow |
+| Beat Easy, Medium, Hard, Expert, Master without mistakes | Beads, Spikes, Square, Gear, Crown frame |
+| Reach each rank (Bronze needs one win) | Frame in that rank's metal |
+
 ## Building
 
-`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Tests: `node tests/engine.test.js` and `node tests/ui.test.js` (needs Playwright).
+`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`. Tests: `node tests/engine.test.js` and `node tests/ui.test.js` (needs Playwright).
 
-The font is [Rubik](FONT-LICENSE.txt), under the SIL Open Font License.
+The font is [Overpass](FONT-LICENSE.txt), under the SIL Open Font License.

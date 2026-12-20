@@ -21,7 +21,7 @@ import android.webkit.WebView;
 /** Hosts the game, which lives in assets/, and gives it storage, haptics and the photo picker. */
 public class MainActivity extends Activity {
     private static final int PICK_PHOTO = 1;
-    private static final int LIGHT = 0xFFEFF4F0, DARK = 0xFF10201B;
+    private static final int LIGHT = 0xFFF3F3F3, DARK = 0xFF121212;
 
     private WebView web;
     private ValueCallback<Uri[]> photoCallback;

@@ -29,4 +29,18 @@ assert(E.score(2, 900, 0).points < E.score(2, 600, 0).points);
 assert.strictEqual(E.elo(Array(30).fill({ p: 10 })), 250, 'only the last 25 count');
 assert.deepStrictEqual(E.levelOf(0), { level: 1, into: 0, need: 100 });
 assert.deepStrictEqual(E.levelOf(260), { level: 3, into: 10, need: 200 });
+
+// 5 difficulties + 5 flawless + 3 totals + 5 ranks, and every reward is unlocked by exactly one of them
+assert.strictEqual(E.ACHS.length, 18);
+assert.deepStrictEqual(E.ACHS.map(a => a.accent).filter(Boolean).sort(), E.ACCENTS.slice(1).map(a => a.id).sort());
+assert.deepStrictEqual(E.ACHS.map(a => a.frame).filter(Boolean).sort(), E.FRAMES.slice(1).map(a => a.id).sort());
+const ids = s => E.earned(s).map(a => a.id);
+assert.deepStrictEqual(ids({ beaten: [0, 0, 0, 0, 0], flawless: [0, 0, 0, 0, 0], best: 0 }), []);
+assert.deepStrictEqual(ids({ beaten: [0, 0, 1, 0, 0], flawless: [0, 0, 1, 0, 0], best: 0 }), ['beat2', 'clean2', 'rank0']);
+assert.strictEqual(ids({ beaten: [20, 20, 20, 20, 20], flawless: [1, 1, 1, 1, 1], best: 4 }).length, 18);
+assert(!ids({ beaten: [49, 0, 0, 0, 0], flawless: [0, 0, 0, 0, 0], best: 1 }).includes('total50'));
+// Accents stay readable as text on tiles and under a number, in both themes
+const lum = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0);
+const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };
+for (const a of E.ACCENTS) { assert(ratio(a.light, '#ffffff') > 4.5, a.name + ' light'); assert(ratio(a.dark, '#2e2e2e') > 4.5, a.name + ' dark'); }
 console.log('ok');

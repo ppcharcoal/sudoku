@@ -12,48 +12,79 @@
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-7-7 7 7 7"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 1-4.500L16.500 4l3.500 3.500L8.500 19 4 20Zm10-13.500 3.500 3.500"/></symbol>
-    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8 8 0 0 1 9.500 4a8 8 0 1 0 10.500 10.500Z"/></symbol>
-    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 3v1.500M12 19.500V21M3 12h1.500M19.500 12H21M5.600 5.600l1.100 1.100M17.300 17.300l1.100 1.100M5.600 18.400l1.100-1.100M17.300 6.700l1.100-1.100"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M4 18h7l7-7V6"/><circle cx="4" cy="18" r="2.200"/><circle cx="18" cy="5" r="2.200"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.500 2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8L12 3.500Z"/></symbol>
+    <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></symbol>
   </defs>
 </svg>
 
-<main id="menu" class="screen">
-  <header class="profile">
-    <button id="editProfile" class="who" aria-label="Edit profile">
-      <span class="avatar" id="avatar"></span>
-      <span class="who-text">
-        <strong id="name"></strong>
-        <span id="level"></span>
-        <span class="bar"><i id="xpBar"></i></span>
-        <small id="xpText"></small>
-      </span>
-    </button>
-    <button id="theme" class="icon" aria-label="Switch light or dark"><svg><use href="#i-moon"/></svg></button>
+<!-- Play -->
+<main id="play" class="screen tabbed">
+  <header class="head">
+    <h1>Sudoku</h1>
+    <button id="toProfile" class="mini"><span id="miniLevel"></span><span class="pic" id="miniPic"></span></button>
   </header>
+  <div class="map" id="map"></div>
+  <div class="actions">
+    <button id="resume" class="btn primary two"><span>Continue</span><small id="resumeInfo"></small></button>
+    <button id="start" class="btn two"><span id="startText"></span><small id="startInfo"></small></button>
+  </div>
+</main>
 
-  <button id="rankBtn" class="rank" aria-label="See ranks and recent games">
-    <span id="ladder" class="ladder"></span>
-    <strong id="rankName"></strong>
-    <span id="rankNext"></span>
+<!-- Achievements -->
+<main id="awards" class="screen tabbed scroll" hidden>
+  <header class="head"><h1>Achievements</h1><span id="awardCount" class="count"></span></header>
+  <div id="awardList"></div>
+</main>
+
+<!-- Profile -->
+<main id="profile" class="screen tabbed scroll" hidden>
+  <header class="head"><h1>Profile</h1></header>
+  <div class="me">
+    <span class="pic big" id="pic"></span>
+    <input id="name" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Your name" enterkeyhint="done">
+  </div>
+  <div class="route" id="levelRoute"><b id="lvA"></b><span class="rail"><i id="lvBar"></i></span><b id="lvB"></b></div>
+  <p class="under" id="xpText"></p>
+  <button id="toRanks" class="card rankcard">
+    <span id="rankBadge"></span>
+    <span class="grow"><b id="rankName"></b><small id="rankNext"></small></span>
+    <svg><use href="#i-next"/></svg>
   </button>
-
   <dl class="stats">
     <div><dd id="sBeaten"></dd><dt>Games beaten</dt></div>
     <div><dd id="sTime"></dd><dt>Time played</dt></div>
     <div><dd id="sElo"></dd><dt>Elo</dt></div>
   </dl>
-
-  <div class="actions">
-    <button id="resume" class="btn primary two"><span>Continue</span><small id="resumeInfo"></small></button>
-    <button id="newGame" class="btn">New game</button>
-  </div>
+  <h2>Color</h2><div id="accents" class="picks"></div>
+  <h2>Frame</h2><div id="frames" class="picks wide"></div>
+  <h2>Picture</h2><div id="pictures" class="picks"></div>
+  <input id="photoInput" type="file" accept="image/*" hidden>
+  <button id="photoBtn" class="btn">Choose a photo</button>
+  <h2>Theme</h2><div id="themes" class="segment"></div>
 </main>
 
+<!-- Ranks, opened from Profile -->
+<main id="ranks" class="screen scroll" hidden>
+  <header class="topbar"><button class="icon" id="ranksBack" aria-label="Back to profile"><svg><use href="#i-back"/></svg></button><h1>Ranks</h1></header>
+  <div id="rankLine" class="rankline"></div>
+  <h2>How Elo works</h2>
+  <p class="note">Each puzzle you beat earns points. Your Elo is the sum of your last 25.</p>
+  <div id="worth" class="table"></div>
+  <p class="note">You get these points at the normal time. Finish in half that time for 1.3 times the points. Slower games earn less, down to half. Each mistake takes off 8%.</p>
+  <h2>Recent games</h2>
+  <div id="recent" class="table"></div>
+</main>
+
+<!-- Game -->
 <main id="game" class="screen" hidden>
   <header class="topbar">
     <button id="back" class="icon" aria-label="Pause and go to menu"><svg><use href="#i-back"/></svg></button>
-    <strong id="gDiff"></strong>
+    <strong><span id="gShape"></span><span id="gDiff"></span></strong>
   </header>
   <div class="info">
     <span>Time <b id="gTime"></b></span>
@@ -63,47 +94,38 @@
   <div id="tray" class="tray"></div>
 </main>
 
+<nav id="tabs">
+  <button data-tab="play"><svg><use href="#i-play"/></svg>Play</button>
+  <button data-tab="awards"><svg><use href="#i-star"/></svg>Achievements</button>
+  <button data-tab="profile"><svg><use href="#i-person"/></svg>Profile</button>
+</nav>
+
+<div id="toast" role="status"></div>
 <div id="backdrop" hidden></div>
 
-<section id="sheet-new" class="sheet" role="dialog" aria-label="New game" hidden>
-  <h2>New game</h2>
-  <p id="replaceNote" class="note"></p>
-  <div id="diffList" class="list"></div>
-</section>
-
-<section id="sheet-profile" class="sheet" role="dialog" aria-label="Profile" hidden>
-  <h2>Profile</h2>
-  <label class="field">Name<input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false"></label>
-  <div class="field">Picture<div id="avatars" class="avatars"></div></div>
-  <input id="photoInput" type="file" accept="image/*" hidden>
-  <button id="photoBtn" class="btn">Choose a photo</button>
-  <button id="saveProfile" class="btn primary">Save profile</button>
-</section>
-
-<section id="sheet-rank" class="sheet" role="dialog" aria-label="Ranks" hidden>
-  <h2>Ranks</h2>
-  <p class="note">Your Elo is the sum of points from your last 25 wins. Harder puzzles, faster times and fewer mistakes earn more.</p>
-  <div id="rankList" class="list ranks"></div>
-  <h3>Recent games</h3>
-  <div id="recent" class="recent"></div>
+<section id="sheet-replace" class="sheet" role="dialog" aria-label="Replace paused game" hidden>
+  <h2 id="replaceText"></h2>
+  <button id="replaceYes" class="btn primary"></button>
+  <button id="replaceNo" class="btn">Keep paused game</button>
 </section>
 
 <section id="sheet-result" class="sheet" role="dialog" aria-label="Result" hidden>
+  <div id="rBadge" class="rbadge"></div>
   <h2 id="rTitle"></h2>
-  <p id="rNews" class="news"></p>
   <dl class="stats">
     <div><dd id="rTime"></dd><dt>Time</dt></div>
     <div><dd id="rMistakes"></dd><dt>Mistakes</dt></div>
-    <div><dd id="rPoints"></dd><dt>Points</dt></div>
+    <div><dd id="rPoints"></dd><dt>Elo points</dt></div>
   </dl>
-  <p id="rWhy" class="note"></p>
-  <div class="gain"><span id="rLevel"></span><span id="rXp"></span></div>
-  <span class="bar big"><i id="rBar"></i></span>
+  <div class="route"><b id="rA"></b><span class="rail"><i id="rBar"></i></span><b id="rB"></b></div>
+  <p class="under" id="rXp"></p>
+  <div id="rUnlocks"></div>
   <button id="again" class="btn primary"></button>
   <button id="toMenu" class="btn">Menu</button>
 </section>
 
 <script src="engine.js"></script>
+<script src="art.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
