@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Sudoku</string>
+    <color name="icon_background">#1B6B51</color>
+    <color name="background">#EFF4F0</color>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/background</item>
+        <item name="android:statusBarColor">@color/background</item>
+        <item name="android:colorPrimary">#1B6B51</item>
+        <item name="android:colorAccent">#1B6B51</item>
+    </style>
+</resources>
