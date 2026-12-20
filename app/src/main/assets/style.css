@@ -146,7 +146,7 @@ small { font-size: 14px; color: var(--muted); }
 .topbar { display: grid; grid-template-columns: 48px 1fr 48px; align-items: center; padding: 6px 8px 0; flex: none; }
 .topbar strong { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: 20px; font-weight: 800; line-height: 1; }
 .topbar #gDiff { padding-top: 4px; } #gShape { width: 30px; height: 30px; }
-.info { display: flex; justify-content: space-between; align-items: baseline; width: var(--board); margin: 2px auto 0; color: var(--muted); flex: none; }
+.info { display: flex; justify-content: space-between; align-items: baseline; width: var(--board); margin: 2px auto 0; color: var(--ink); flex: none; }
 .info b { font-weight: 800; color: var(--ink); font-size: 20px; margin-left: 3px; }
 .info .bump { transform-origin: right; animation: bump .45s; color: var(--bad); } .info .bump b { color: var(--bad); }
 .mid { flex: 1; min-height: 0; display: grid; grid-template-rows: 1.3fr auto 1fr; justify-items: center; }
@@ -242,19 +242,38 @@ small { font-size: 14px; color: var(--muted); }
 @keyframes from-top { from { transform: translateY(-60px); opacity: 0; } }
 @keyframes from-below { from { transform: translateY(120px); opacity: 0; } }
 
-/* Notes mode: the tray turns dark, stacks of tiles become flat round chips, and the board gets a dashed edge */
+/* Notes mode: the tray changes color, stacks of tiles become flat round chips, and the board gets a dashed edge.
+   Black tray on light, deep accent-tinted tray on dark, so it never glares. */
+:root { --pad: #1d1d1d; --chip: #f3f3f3; --chip-ink: #1d1d1d; --dash: #1d1d1d; }
+:root.dark { --pad: #2b2b2b; --chip: #d6d6d6; --chip-ink: #1b1b1b; --dash: var(--accent); }
 #game.still * { animation: none !important; }
 #game { z-index: 0; }
 .tray { position: relative; }
-.tray::before { content: ""; position: absolute; z-index: -1; left: 50%; width: min(100vw, 520px); transform: translateX(-50%); top: -10px; bottom: -60px; background: var(--ink); border-radius: 18px 18px 0 0; opacity: 0; transition: opacity .16s; }
-#noteLabel { position: absolute; left: 50%; top: -23px; transform: translate(-50%, 8px); opacity: 0; transition: .16s; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 14px; line-height: 1; padding: 8px 16px 5px; border-radius: 14px; border: 2px dashed var(--bg); white-space: nowrap; pointer-events: none; z-index: 1; }
+.tray::before { content: ""; position: absolute; z-index: -1; left: 50%; width: min(100vw, 520px); transform: translateX(-50%); top: -10px; bottom: -60px; background: var(--pad); border-radius: 18px 18px 0 0; opacity: 0; transition: opacity .16s; }
+:root.dark .tray::before { box-shadow: inset 0 3px 0 var(--accent); }
+#noteLabel { position: absolute; left: 50%; top: -23px; transform: translate(-50%, 8px); opacity: 0; transition: .16s; background: var(--pad); color: var(--chip); font-weight: 700; font-size: 14px; line-height: 1; padding: 8px 16px 5px; border-radius: 14px; border: 2px dashed var(--chip); white-space: nowrap; pointer-events: none; z-index: 1; }
+:root.dark #noteLabel { border-color: var(--accent); color: var(--accent); }
 .noting .tray::before { opacity: 1; } .noting #noteLabel { opacity: 1; transform: translate(-50%, 0); }
-.noting .slot:not(.toggle)::before { border-radius: 50%; top: 10px; bottom: 5px; background: none; box-shadow: none; border: 2px dashed var(--bg); opacity: .35; }
+.noting .slot:not(.toggle)::before { border-radius: 50%; top: 10px; bottom: 5px; background: none; box-shadow: none; border: 2px dashed var(--chip); opacity: .3; }
 .noting .stack { height: var(--tile-size); bottom: 5px; background: none; box-shadow: none; border-radius: 50%; }
-.noting .top { border-radius: 50%; background: none; color: var(--bg); border: 3px dashed var(--bg); box-shadow: none; font-size: calc(var(--tile-size) * .38); }
+.noting .top { border-radius: 50%; background: none; color: var(--chip); border: 3px dashed var(--chip); box-shadow: none; font-size: calc(var(--tile-size) * .38); }
+:root.dark .noting .top { border-width: 2px; border-color: #8a8a8a; }
 .noting .slot small { display: none; }
-.noting .slot.sel .top { background: var(--bg); color: var(--ink); }
-.noting .toggle .knob { border-radius: 11px; background: var(--bg) !important; color: var(--ink) !important; border: 0; transform: none !important; box-shadow: 0 5px 0 var(--muted) !important; }
-.noting .board { outline: 3px dashed var(--ink); outline-offset: 3px; }
+.noting .slot.sel .top { background: var(--chip); color: var(--chip-ink); }
+:root.dark .noting .slot.sel .top { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.noting .toggle .knob { border-radius: 11px; background: var(--chip) !important; color: var(--chip-ink) !important; border: 0; transform: none !important; box-shadow: 0 5px 0 #777 !important; }
+:root.dark .noting .toggle .knob { background: #454545 !important; color: #f4f4f4 !important; box-shadow: 0 5px 0 #161616 !important; }
+.noting .board { outline: 3px dashed var(--dash); outline-offset: 3px; }
+:root.dark .held.note > div { background: #2b2b2b; color: var(--accent); border-color: var(--accent); }
+
+/* Loading */
+#loading { position: fixed; inset: 0; z-index: 90; background: var(--bg); display: grid; place-content: center; justify-items: center; gap: 26px; transition: opacity .28s, visibility .28s; }
+#loading.gone { opacity: 0; visibility: hidden; pointer-events: none; }
+#loading b { font-size: 24px; font-weight: 800; }
+.loader { display: grid; grid-template-columns: repeat(3, 40px); gap: 8px; padding-top: 50px; }
+.loader i { width: 40px; height: 40px; border-radius: 8px; background: var(--hole); box-shadow: inset 2px 4px 5px var(--hole-deep); position: relative; }
+.loader i::after { content: ""; position: absolute; inset: 0; border-radius: 8px; background: var(--accent); box-shadow: 0 5px 0 var(--accent-side); animation: fall-in 1.1s infinite cubic-bezier(.5,0,.8,.6); }
+.loader i:nth-child(2)::after { animation-delay: .14s; } .loader i:nth-child(3)::after { animation-delay: .28s; }
+@keyframes fall-in { 0% { transform: translateY(-56px) rotate(-14deg); opacity: 0; } 18% { opacity: 1; } 38% { transform: none; } 44% { transform: translateY(-6px); } 50%, 78% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
 .shake { animation: shake .36s; }
 @keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }

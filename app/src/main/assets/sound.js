@@ -62,6 +62,13 @@
     boing: function (size) {                               // size 0 to 1: bigger is deeper
       var f = 520 - 330 * (size || 0); tone(0, f * 0.7, f * 1.5, 0.3, 0.09); tone(0.08, f * 1.4, f * 0.8, 0.22, 0.16); tone(0.2, f * 0.9, f * 1.15, 0.1, 0.12);
     },
+    meow: function () {
+      var t = ctx.currentTime, o = ctx.createOscillator(), b = ctx.createBiquadFilter(), g = ctx.createGain(), f = 0.9 + Math.random() * 0.3;
+      o.type = 'sawtooth'; o.frequency.setValueAtTime(430 * f, t); o.frequency.linearRampToValueAtTime(760 * f, t + 0.13); o.frequency.linearRampToValueAtTime(470 * f, t + 0.42);
+      b.type = 'bandpass'; b.Q.value = 3; b.frequency.setValueAtTime(900, t); b.frequency.linearRampToValueAtTime(2100, t + 0.16); b.frequency.linearRampToValueAtTime(800, t + 0.42);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.3, t + 0.06); g.gain.setValueAtTime(0.3, t + 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.44);
+      o.connect(b); b.connect(g); g.connect(out); o.start(t); o.stop(t + 0.46);
+    },
     wave: function () { [1, 3, 5, 6].forEach(function (d, i) { wood(i * 0.05, pitch(d), 0.13); }); }
   };
   var GAP = { deal: 22, hover: 35, boing: 40 };            // milliseconds between repeats, so fast runs do not pile up

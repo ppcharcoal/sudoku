@@ -4,7 +4,9 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline, needs
 
 **[Download sudoku.apk](https://github.com/ppcharcoal/sudoku/raw/main/sudoku.apk)**. Open it on your phone and allow installs from your browser when Android asks.
 
-![Menu, flipping the board, a game, notes mode, dark theme](docs/screens.png)
+![Games, notes mode, turning the menu, dark theme](docs/screens.png)
+
+![Twelve of the fifteen places](docs/places.png)
 
 ## Playing
 
@@ -12,8 +14,8 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline, needs
 - Drag a number tile from its stack onto the board. The outline shows the hole it will fall into.
 - A wrong number rattles, hops back to its stack and counts as one mistake.
 - Tap a number to highlight it on the board. Turn on Notes to drop pencil marks instead: the tray turns dark and the tiles become round chips.
-- On the menu, drag sideways to spin the scene, drag the board up or down to flip it, and tap tiles, holes or scenery. The board there is random and never shows your paused puzzle.
-- The scenery changes with the difficulty: park, village, city, mountains, moon.
+- On the menu, drag sideways to spin the scene, drag the board up or down to flip it (not where it would look wrong, such as on the oil rig), and tap tiles, holes or scenery. The board there is random and never shows your paused puzzle.
+- Each difficulty has three places, and every new game picks another one: park, cat garden, farm; village, harbor, camp; city, oil rig, factory; mountains, desert, arctic; moon, castle, sky. They take the color of your accent. Moving scenery can be turned off in the Profile tab.
 - Sound can be turned off in the Profile tab.
 - The back arrow pauses the game. Continue it from the menu at any time, even after closing the app. The clock only runs while the board is open.
 

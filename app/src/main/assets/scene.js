@@ -7,14 +7,15 @@
   'use strict';
   var YAW = -0.62, TILT = 0.92, TURN = Math.PI * 2;     // menu view, in radians
   var THICK = 5, SLAB = 16, DEPTH = 6;                  // tile, board and hole
+  var LX = 0.42, LY = 0.34;                             // sunlight: how far a shadow reaches per unit of height, always from the same side of the world
   var BAND = 118;                                       // how far the scenery reaches out from the board
   var canvas, ctx, still, stillCtx, dpr = 1, W = 0, H = 0, fx = function () {}, newGrid = null, calm = false;
-  var geo = { board: 0, cell: 0 }, col = {}, tiles = [], leaving = [], props = [], gone = [], theme = -1;
+  var geo = { board: 0, cell: 0 }, col = {}, tiles = [], leaving = [], props = [], gone = [], theme = '', here = null, alive = true, boardOld = true, drawn = 0, timer = 0, waves = [];
   /* n, s, e: size of the scenery above, below and beside the board, to fit the free strips in a game.
-     ground: how visible the round base is. flip: the board's own rotation toward the viewer. */
+     ground: 1 shows a round base, 0 lets the ground fill the screen. flip: the board's own rotation toward the viewer. */
   var cam = { x: 0, y: 0, k: 1, yaw: YAW, tilt: TILT, n: 1, s: 1, e: 1, ground: 1, flip: 0 }, move = null;
   var on = false, dirty = true, raf = 0, prev = 0, mode = 'menu', next = 0, demo = null, showBoard = true, ready = false;
-  var speed = { yaw: 0, flip: 0 }, hand = null, onBoard = false;
+  var speed = { yaw: 0, flip: 0, goal: 0 }, hand = null, onBoard = false;
 
   function now() { return performance.now(); }
   function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
@@ -93,25 +94,39 @@
       .forEach(function (i) { var p = place(i); drawTile(g, tiles[i], p[0], p[1], rest(tiles[i]), 0, 0, 0, 1, tiles[i].fixed); });
   }
 
+  /* ---------- colors: everything takes a tint of the accent ---------- */
+  function learn(hex) {
+    var c = [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16) / 255; }), a = Math.max.apply(0, c), b = Math.min.apply(0, c), d = a - b, h = 0;
+    if (d > 0.02) h = a === c[0] ? (c[1] - c[2]) / d % 6 : a === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4;
+    col.rgb = c; col.hue = Math.round((h * 60 + 360) % 360); col.sat = d > 0.02 ? 1 : 0;
+  }
+  function paint(shade, f, unlit) {
+    if (shade === 'lit') { if (unlit) shade = 0.22; else if (col.sat || col.dark) { shade = 'a+'; f = 1.12; } else { shade = 1; f = 1.05; } }
+    if (typeof shade === 'string') {
+      var g = f * (shade === 'a+' ? 1.02 : 1), w = shade === 'a+' ? 0.34 : 0.04;
+      return 'rgb(' + col.rgb.map(function (c) { return Math.min(255, (c + (1 - c) * w) * g * 255) | 0; }).join() + ')';
+    }
+    var v = clamp((col.dark ? 0.09 + 0.4 * shade : 0.12 + 0.86 * shade) * f, 0.02, 1);
+    return 'hsl(' + col.hue + ',' + (col.sat ? (col.dark ? 30 : v > 0.9 ? 55 : 34) : 0) + '%,' + (v * 100).toFixed(1) + '%)';
+  }
+  function groundColor(f) { return col.dark ? 'hsl(' + col.hue + ',' + (col.sat ? 26 : 0) + '%,' + (6 + 10 * here.base) * (f || 1) + '%)' : paint(here.base, f || 1); }
+
   /* ---------- scenery ---------- */
-  function paint(shade, f) {
-    if (typeof shade === 'string') { var h = col.accent, g = f * (shade === 'a+' ? 1.15 : 1); return 'rgb(' + [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16); return Math.min(255, Math.max(col.dark ? 0 : 24, v) * g + (g > 1 ? 14 : 0)) | 0; }).join() + ')'; }
-    var v = clamp((col.dark ? 0.1 + 0.4 * shade : 0.12 + 0.86 * shade) * f, 0, 1) * 255 | 0;
-    return 'rgb(' + v + ',' + v + ',' + v + ')';
-  }
-  function bands(s) {                                             // window strips around a block, as thin outward faces
-    var w = s.band[0], d = s.band[3] || w, z0 = s.band[1], z1 = s.band[2], a = w / 2 + 0.3, b = d / 2 + 0.3, m = 3.5;
-    var v = [], f = [];
-    [[-a + m, b, a - m, b], [a - m, -b, -a + m, -b], [a, b - m, a, -b + m], [-a, -b + m, -a, b - m]].forEach(function (e, i) {
-      v.push([e[0], e[1], z0], [e[2], e[3], z0], [e[2], e[3], z1], [e[0], e[1], z1]); f.push([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 3]);
-    });
-    return { v: v, f: f, s: s.s };
-  }
-  function spot(p) {                                              // where a prop stands, and its size
-    var half = geo.board / 2, k = p.side === 'n' ? cam.n : p.side === 's' ? cam.s : cam.e;
-    var a = p.side === 's' ? 12 + p.r + (p.flat ? 0 : p.h * 0.5) : 12 + p.r, b = p.side === 's' ? BAND - p.r : BAND - p.r - p.h * 0.5;
-    var d = half + k * (a + p.off * Math.max(0, b - a)), l = p.along * half;
-    return { x: p.side === 'e' ? d : p.side === 'w' ? -d : l, y: p.side === 'n' ? -d : p.side === 's' ? d : l, k: k };
+  function roadWay(side) { return geo.board / 2 + (side === 'n' ? 23 * cam.n : side === 's' ? 23 * cam.s : 23 * cam.e + 60 * (1 - cam.e)); }
+  function spot(p, time) {                                        // where a thing stands, its size, and how high it floats
+    var half = geo.board / 2, k = p.side === 'n' ? cam.n : p.side === 's' ? cam.s : cam.e, road = p.place.kind === 'road', t = (time || 0) / 1000;
+    var near = 12 + p.r + (road && !p.drive ? 24 : 0), tall = (p.h + (p.hover || 0)) * 0.5;
+    var a = p.side === 's' ? Math.max(near, 12 + p.r * 0.6 + (p.flat ? 0 : tall)) : near, b = p.side === 's' ? BAND - p.r : BAND - p.r - tall;
+    var along = p.along, size = 1, up = 0;
+    if (alive && time) {
+      if (p.drive && road) { along = (p.along + 1.2 + t * p.drive / 200) % 2.4 - 1.2; size = clamp((1.2 - Math.abs(along)) * 7, 0, 1); }
+      else if (p.drive || p.drift) along += 0.07 * Math.sin(t * 0.45 + p.phase);
+      if (p.hover) up = 5 * Math.sin(t * 0.9 + p.phase);
+      if (p.float) up = 1.5 * p.float * Math.sin(t * 1.5 + p.phase);
+      if (p.hops && (t + p.phase * 3) % 6 < 1.1) up = 5 * Math.abs(Math.sin((t + p.phase * 3) % 6 / 1.1 * Math.PI * 2));
+    }
+    var d = half + k * (p.drive && road ? 23 : a + p.off * Math.max(0, b - a)), l = along * half;
+    return { x: p.side === 'e' ? d : p.side === 'w' ? -d : l, y: p.side === 'n' ? -d : p.side === 's' ? d : l, k: k * size, up: up + (p.hover || 0) };
   }
   function motion(p, time) {                                      // { k: size, up: lift, sq: height factor }, or null when gone
     if (!p.act) return { k: 1, up: 0, sq: 1 };
@@ -125,63 +140,180 @@
     t = d / 760; if (t >= 1) { p.act = null; return { k: 1, up: 0, sq: 1 }; }
     return { k: 1, up: t < 0.45 ? p.jump * Math.sin(t / 0.45 * Math.PI) : 0, sq: t < 0.45 ? 1 + 0.16 * Math.sin(t / 0.45 * Math.PI) : 1 - 0.3 * Math.sin((t - 0.45) / 0.55 * Math.PI * 3) * (1 - t) };
   }
-  function drawProp(g, p, time) {
-    var m = motion(p, time), at = spot(p), k = m ? at.k * m.k : 0;
+  /* Works out where every corner of a thing is right now, for both its picture and its shadow. */
+  function solve(p, time) {
+    var m = motion(p, time), at = spot(p, time), k = m ? at.k * m.k : 0;
+    p.now = null;
     if (k <= 0.02) return;
-    var ct = Math.cos(p.turn), st = Math.sin(p.turn), base = -SLAB + m.up * at.k, sy = Math.sin(cam.yaw), cy = Math.cos(cam.yaw), S = lean(), C = Math.cos(cam.tilt);
-    var wide = k * (2 - m.sq) * 0.5 + k * 0.5;                    // squashed means wider
-    function at3(v) { return [at.x + wide * (v[0] * ct - v[1] * st), at.y + wide * (v[0] * st + v[1] * ct), base + k * m.sq * v[2]]; }
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    p.parts.forEach(function (s) {
-      if (s.ball) {
-        var o = at3(s.at), c = point(o[0], o[1], o[2]), r = s.ball * k * cam.k;
-        g.beginPath(); g.arc(c[0], c[1], r, 0, TURN); g.fillStyle = paint(s.s, 0.82); g.fill();
-        g.beginPath(); g.arc(c[0] - r * 0.14, c[1] - r * 0.16, r * 0.8, 0, TURN); g.fillStyle = paint(s.s, 1.04); g.fill();
+    var t = time / 1000 + p.phase, ct = Math.cos(p.turn), st = Math.sin(p.turn), wide = k * (3 - m.sq) / 2, base = -SLAB + (m.up + at.up) * at.k;
+    function world(v) { return [at.x + wide * (v[0] * ct - v[1] * st), at.y + wide * (v[0] * st + v[1] * ct), base + k * m.sq * v[2]]; }
+    function live(s) {                                            // this part's own movement
+      if (!alive) return null;
+      if (s.sway) { var w = s.sway * 0.045 * (Math.sin(t * 1.5) + 0.5 * Math.sin(t * 2.7 + 1)); return function (v) { return [v[0] + w * v[2], v[1] + w * 0.4 * v[2], v[2]]; }; }
+      if (s.spin || s.swing) { var a = s.spin ? t * s.spin : Math.sin(t * 0.35) * 1.1 * s.swing * 2, c = Math.cos(a), n = Math.sin(a); return function (v) { return [v[0] * c - v[1] * n, v[0] * n + v[1] * c, v[2]]; }; }
+      if (s.wheel) { var b = t * s.wheel, wc = Math.cos(b), ws = Math.sin(b), o = s.c; return function (v) { var x = v[0] - o[0], z = v[2] - o[2]; return [o[0] + x * wc - z * ws, v[1], o[2] + x * ws + z * wc]; }; }
+      if (s.flick) { var f = 1 + 0.2 * Math.sin(t * 11 * s.flick) + 0.12 * Math.sin(t * 17.3), x = 0.05 * Math.sin(t * 7 * s.flick); return function (v) { var z = v[2] - s.c[2]; return [v[0] + x * z, v[1], s.c[2] + z * f]; }; }
+      if (s.breathe) { var g = 1 + s.breathe * Math.sin(t * 1.8); return function (v) { return [v[0] * g, v[1] * g, v[2] * g]; }; }
+      if (s.nod) { var h = 0.9 * Math.sin(t * 0.8) * s.nod; return function (v) { return [v[0] + h, v[1], v[2] + 0.4 * Math.sin(t * 1.6)]; }; }
+      if (s.wag) { var q = Math.sin(t * 2.1) * 9 * s.wag * s.wag; return function (v) { return [v[0] + q, v[1], v[2]]; }; }
+      if (s.waddle) { var y = Math.sin(t * 4.5) * 0.07; return function (v) { return [v[0] + y * v[2], v[1], v[2]]; }; }
+      return null;
+    }
+    var view = [lean() * Math.sin(cam.yaw), lean() * Math.cos(cam.yaw), Math.cos(cam.tilt)], list = [];
+    p.parts.forEach(function (s, n) {
+      var move = live(s), o;
+      if (s.puff) {                                               // three puffs of smoke on their way up
+        if (!alive) return;
+        for (var i = 0; i < 3; i++) { var u = (t * 0.28 + i / 3) % 1, q = s.puff; o = world([q[0] + u * 14, q[1], q[2] + u * q[4]]); list.push({ ball: q[3] * (0.6 + u) * k, at: o, s: s.s, a: 0.75 * (1 - u), d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] }); }
         return;
       }
-      var v = s.v.map(at3), mid = [0, 0, 0];
+      if (s.face && -st * view[0] + ct * view[1] <= 0.05) return;  // a detail on the front, seen from behind
+      var off = s.blink && alive && (t * 1.0 + n) % s.blink / s.blink > (s.blink > 4 ? 0.8 : 0.5);
+      if (s.ball) { o = world(move ? move(s.at) : s.at); list.push({ ball: s.ball * k, at: o, s: s.s, off: off, quiet: s.face, d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] + (s.face ? 9 * k : 0) }); return; }
+      if (s.win) {
+        o = world(s.at);
+        s.win.forEach(function (w, j) {
+          var nx = w.n[0] * ct - w.n[1] * st, ny = w.n[0] * st + w.n[1] * ct;
+          if (nx * view[0] + ny * view[1] <= 0.02) return;
+          list.push({ win: w.cells.map(function (c) { return c.map(world); }), seed: j * 31 + p.phase * 7, t: t, d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] + 4 * k });
+        });
+        return;
+      }
+      var v = s.v.map(function (c) { return world(move ? move(c) : c); }), mid = [0, 0, 0];
       v.forEach(function (q) { mid[0] += q[0] / v.length; mid[1] += q[1] / v.length; mid[2] += q[2] / v.length; });
+      list.push({ v: v, f: s.f, s: s.s, mid: mid, both: s.both, off: off, quiet: s.s === 'lit', d: mid[0] * view[0] + mid[1] * view[1] + mid[2] * view[2] });
+    });
+    p.now = list.sort(function (a, b) { return a.d - b.d; });
+    p.view = view; p.deep = at.x * Math.sin(cam.yaw) + at.y * Math.cos(cam.yaw);
+  }
+  function drawProp(g, p) {
+    if (!p.now) return;
+    var view = p.view;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    function path(q) { for (var i = 0; i < q.length; i++) { var t = point(q[i][0], q[i][1], q[i][2]); if (i) g.lineTo(t[0], t[1]); else g.moveTo(t[0], t[1]); } g.closePath(); }
+    p.now.forEach(function (s) {
+      if (s.ball) {
+        var c = point(s.at[0], s.at[1], s.at[2]), r = s.ball * cam.k;
+        if (s.a != null) g.globalAlpha = s.a;
+        g.beginPath(); g.arc(c[0], c[1], r, 0, TURN); g.fillStyle = paint(s.s, 0.8, s.off); g.fill();
+        if (r > 2) { var lx = flat(-LX, -LY, 0.6), l = Math.hypot(lx[0], lx[1]) || 1; g.beginPath(); g.arc(c[0] + lx[0] / l * r * 0.2, c[1] + lx[1] / l * r * 0.2, r * 0.79, 0, TURN); g.fillStyle = paint(s.s, 1.04, s.off); g.fill(); }
+        g.globalAlpha = 1;
+        return;
+      }
+      if (s.win) {
+        [0, 1].forEach(function (lit) {
+          g.beginPath();
+          s.win.forEach(function (c, i) { var x = Math.sin((s.seed + i * 12.9 + Math.floor(s.t / 5 + (i * 0.37 + s.seed) % 1) * 78.2)) * 43758.5; if ((x - Math.floor(x) < 0.42) === !!lit) path(c); });
+          g.fillStyle = paint('lit', 1, !lit); g.fill();
+        });
+        return;
+      }
       s.f.forEach(function (f) {
-        var a = v[f[0]], b = v[f[1]], c = v[f[2]];
+        var a = s.v[f[0]], b = s.v[f[1]], c = s.v[f[2]];
         var ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], wx = c[0] - a[0], wy = c[1] - a[1], wz = c[2] - a[2];
-        var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1;
-        if (nx * (a[0] - mid[0]) + ny * (a[1] - mid[1]) + nz * (a[2] - mid[2]) < 0) l = -l;
+        var nx = uy * wz - uz * wy, ny = uz * wx - ux * wz, nz = ux * wy - uy * wx, l = Math.hypot(nx, ny, nz) || 1, see;
+        if (s.both) { if (nx * view[0] + ny * view[1] + nz * view[2] < 0) l = -l; }
+        else if (nx * (a[0] - s.mid[0]) + ny * (a[1] - s.mid[1]) + nz * (a[2] - s.mid[2]) < 0) l = -l;
         nx /= l; ny /= l; nz /= l;
-        var p1 = nx * cy - ny * sy, q1 = nx * sy + ny * cy;       // normal as the viewer sees it
-        if (q1 * S + nz * C <= 0.001) return;
-        g.beginPath();
-        f.forEach(function (j, n) { var t = point(v[j][0], v[j][1], v[j][2]); if (n) g.lineTo(t[0], t[1]); else g.moveTo(t[0], t[1]); });
-        g.closePath(); g.fillStyle = paint(s.s, 0.8 + nz * 0.22 - p1 * 0.16 - q1 * 0.06); g.fill();
+        see = nx * view[0] + ny * view[1] + nz * view[2];
+        if (see <= 0.001) return;
+        g.beginPath(); path(f.map(function (j) { return s.v[j]; }));
+        g.fillStyle = paint(s.s, 0.82 + nz * 0.2 - nx * 0.15 - ny * 0.1, s.off); g.fill();
       });
     });
   }
+
+  /* ---------- shadows: the real outline of each solid, thrown along the light onto a flat surface ---------- */
+  function hull(q) {
+    q.sort(function (a, b) { return a[0] - b[0] || a[1] - b[1]; });
+    function half(list) { var o = []; list.forEach(function (p) { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 0) o.pop(); o.push(p); }); o.pop(); return o; }
+    return half(q).concat(half(q.slice().reverse()));
+  }
+  function cast(g, pts, z) {                                      // add one outline to the current path, on the surface at height z
+    var h = hull(pts.map(function (v) { var up = v[2] - z; return [v[0] + LX * up, v[1] + LY * up]; }));
+    h.forEach(function (q, i) { var t = point(q[0], q[1], z); if (i) g.lineTo(t[0], t[1]); else g.moveTo(t[0], t[1]); });
+    g.closePath();
+  }
+  function castProp(g, p, z) {
+    if (p.now && !p.flat) p.now.forEach(function (s) {
+      if (s.win || s.quiet || s.a != null) return;
+      if (s.ball) {
+        var q = [], l = Math.hypot(LX, LY), far = Math.sqrt(1 + l * l), up = s.at[2] - z;
+        for (var i = 0; i < 14; i++) { var a = i / 14 * TURN, x = Math.cos(a) * s.ball * far, y = Math.sin(a) * s.ball; q.push([s.at[0] + LX * up + (x * LX - y * LY) / l, s.at[1] + LY * up + (x * LY + y * LX) / l, z]); }
+        cast(g, q, z);
+      } else cast(g, s.v, z);
+    });
+  }
+  function boardCorners() {                                       // the slab in the world, turned over or not
+    var b = geo.board / 2, o = [], s = Math.sin(cam.yaw), c = Math.cos(cam.yaw), fs = Math.sin(cam.flip), fc = Math.cos(cam.flip), up = Math.abs(fs) * geo.board * 0.45;
+    [[-b, -b + 8], [-b + 8, -b], [b - 8, -b], [b, -b + 8], [b, b - 8], [b - 8, b], [-b + 8, b], [-b, b - 8]].forEach(function (e) {
+      [0, -SLAB].forEach(function (z) { var p = e[0] * c - e[1] * s, q = e[0] * s + e[1] * c, q1 = q * fc + z * fs, z1 = z * fc - q * fs + up; o.push([p * c + q1 * s, -p * s + q1 * c, z1]); });
+    });
+    return o;
+  }
+
   function inFront(side) {                                        // is this side of the board nearer to the viewer?
     var s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
     return (side === 'n' ? -c : side === 's' ? c : side === 'e' ? s : -s) > 0;
   }
   function radius() { return geo.board * 0.707 + 78; }
-  function drawWorld(g, time) {
-    var r = radius(), i, all = gone.concat(props);
-    if (cam.ground > 0.01) {
-      g.globalAlpha = cam.ground;
-      for (i = 10; i >= 0; i -= 2) { plane(g, 0, 0, -SLAB - i); g.beginPath(); g.arc(0, 0, r, 0, TURN); g.fillStyle = i ? col.groundSide : col.ground; g.fill(); }
+  function drawGround(g, time) {
+    var r = radius(), i, t = alive ? time / 1000 : 0, half = geo.board / 2;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (cam.ground < 1) { g.globalAlpha = 1 - cam.ground; g.fillStyle = groundColor(); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
+    if (here.kind === 'stars') {
+      g.fillStyle = paint(col.dark ? 1 : 0.45, 1);
+      for (i = 0; i < 44; i++) { var x = (i * 97.3 % 100) / 100 * W, y = (i * 57.7 % 100) / 100 * H; g.globalAlpha = cam.ground * (0.25 + 0.5 * Math.abs(Math.sin(t * 0.7 + i * 2.1))); g.beginPath(); g.arc(x, y, i % 5 ? 1.1 : 1.9, 0, TURN); g.fill(); }
       g.globalAlpha = 1;
     }
-    g.fillStyle = col.shade;
-    all.forEach(function (p) {
-      if (p.flat) return;
-      var m = motion(p, time), at = spot(p), k = m ? at.k * m.k : 0; if (k <= 0.02) return;
-      plane(g, at.x + k * (4 + p.h * 0.05 + m.up * 0.2), at.y + k * (5 + p.h * 0.05 + m.up * 0.3), -SLAB); g.beginPath(); g.arc(0, 0, p.r * k * 0.95, 0, TURN); g.fill();
-    });
-    if (showBoard) { var b = geo.board; plane(g, 12, 18, -SLAB); box(g, -b / 2, -b / 2, b, 12); g.fill(); }
-    var s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
-    all.map(function (p) { var a = spot(p); return [a.x * s + a.y * c, p]; }).sort(function (a, b) { return a[0] - b[0]; }).forEach(function (o, n, list) {
-      if (!inFront(o[1].side)) drawProp(g, o[1], time);
-      if (n === list.length - 1) {
-        if (showBoard) board(function () { drawBoard(g); });
-        list.forEach(function (q) { if (inFront(q[1].side)) drawProp(g, q[1], time); });
+    if (cam.ground > 0.01) {
+      g.globalAlpha = cam.ground;
+      if (here.kind === 'sky') { g.fillStyle = groundColor(0.88); for (i = 0; i < 18; i++) { var a = i / 18 * TURN; plane(g, Math.cos(a) * r * 0.94, Math.sin(a) * r * 0.94, -SLAB - 10); g.beginPath(); g.arc(0, 0, 50 + i % 3 * 10, 0, TURN); g.fill(); } }
+      for (i = 10; i >= 0; i -= 2) { plane(g, 0, 0, -SLAB - i); g.beginPath(); g.arc(0, 0, r, 0, TURN); g.fillStyle = groundColor(i ? 0.72 : 1); g.fill(); }
+      g.globalAlpha = 1;
+    }
+    if (here.kind === 'sea') {
+      g.strokeStyle = col.dark ? paint(0.62, 1) : paint(here.base + 0.24, 1); g.lineWidth = 2; g.lineCap = 'round';
+      waves.forEach(function (w, n) {
+        var k = w[1] < -half ? cam.n : w[1] > half ? cam.s : 1, y = k === 1 ? w[1] : Math.sign(w[1]) * (half + (Math.abs(w[1]) - half) * k);
+        if (cam.ground > 0.5 && Math.hypot(w[0], y) > r - 14) return;
+        plane(g, w[0] + 3 * Math.sin(t * 0.8 + n), y, -SLAB); g.globalAlpha = 0.2 + 0.7 * Math.abs(Math.sin(t * 0.6 + n * 1.3));
+        g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(-4.5, -4, 0, 0); g.quadraticCurveTo(4.5, 4, 9, 0); g.stroke();
+      });
+      g.globalAlpha = 1;
+    }
+    if (here.kind === 'road') {
+      var e = roadWay('e'), n = roadWay('n'), s = roadWay('s');
+      plane(g, 0, 0, -SLAB); g.lineJoin = 'round';
+      g.beginPath(); g.rect(-e, -n, e * 2, n + s); g.lineWidth = 20 * Math.max(0.4, Math.min(cam.n, cam.s, 1)); g.strokeStyle = groundColor(0.66); g.stroke();
+      g.setLineDash([9, 8]); g.lineWidth = 1.6; g.strokeStyle = paint(col.dark ? 0.8 : 1, 1); g.stroke(); g.setLineDash([]);
+    }
+  }
+  function drawWorld(g, time, moving) {
+    var all = gone.concat(props);
+    if (!here) return;
+    all.forEach(function (p) { solve(p, time); });
+    drawGround(g, time);
+    all.forEach(function (p) { if (p.flat) drawProp(g, p); });
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.dark ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.2)';
+    g.beginPath(); all.forEach(function (p) { castProp(g, p, -SLAB); }); if (showBoard) cast(g, boardCorners(), -SLAB); g.fill();   // one shape, so overlaps do not get darker
+    all = all.filter(function (p) { return p.now && !p.flat; }).sort(function (a, b) { return a.deep - b.deep; });
+    all.forEach(function (p) { if (!inFront(p.side)) drawProp(g, p); });
+    if (showBoard) {
+      if (moving) board(function () { drawBoard(g); });
+      else {
+        if (boardOld) { stillCtx.setTransform(1, 0, 0, 1, 0, 0); stillCtx.clearRect(0, 0, still.width, still.height); board(function () { drawBoard(stillCtx); }); }
+        g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(still, 0, 0);
       }
-    });
+      boardOld = moving;
+      if (!cam.flip) {                                            // tall things also throw shade onto the board
+        var b = geo.board;
+        g.save(); plane(g, 0, 0, 0); box(g, -b / 2, -b / 2, b, 12); g.clip();
+        g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = 'rgba(0,0,0,.2)'; g.beginPath();
+        all.forEach(function (p) { if (p.side === 'n' || p.side === 'w') castProp(g, p, 0); }); g.fill(); g.restore();
+      }
+    }
+    all.forEach(function (p) { if (inFront(p.side)) drawProp(g, p); });
   }
 
   /* ---------- tiles in motion ---------- */
@@ -225,7 +357,7 @@
     if (!on) return;
     var time = now(), dt = Math.min(40, time - prev) / 1000, list = [], done = null, i, t, p;
     prev = time;
-    var moving = !!move || !!hand || physics(dt) || gone.length > 0 || props.some(function (p) { return p.act; });
+    var steer = !!move || !!hand || physics(dt), moving = steer || gone.length > 0 || props.some(function (p) { return p.act; });
     if (move) {
       var m = Math.min(1, (time - move.at) / move.ms), e = ease(m);
       Object.keys(move.to).forEach(function (k) { cam[k] = move.from[k] + (move.to[k] - move.from[k]) * e; });
@@ -238,16 +370,19 @@
       else if (p) list.push([t, i, p, rest(t)]);
     }
     leaving = leaving.filter(function (l) { p = pose(l.t, time); if (p) list.push([l.t, l.i, p, rest(l.t)]); return p !== null; });
-    if (dirty && !moving) { stillCtx.setTransform(1, 0, 0, 1, 0, 0); stillCtx.clearRect(0, 0, still.width, still.height); drawWorld(stillCtx, time); }
-    if (dirty || moving || list.length || frame.busy) {
+    if (dirty) boardOld = true;
+    var due = alive && time - drawn > 38;                         // when only the scenery moves, 24 pictures a second are plenty
+    if (dirty || moving || list.length || frame.busy || due) {
+      drawn = time;
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height);
-      if (moving) drawWorld(ctx, time); else ctx.drawImage(still, 0, 0);
+      drawWorld(ctx, time, steer || list.length > 0);   // the stored board picture only pays off while the board is at rest
       if (list.length && showBoard) board(function () { drawLoose(list); });
     }
     gone = gone.filter(function (p) { return motion(p, time); });
-    frame.busy = list.length > 0; dirty = moving;
+    frame.busy = list.length > 0; dirty = steer;
     if (done) done();
-    if (mode === 'menu' || dirty || frame.busy || move || done) wake();       // in a game nothing moves, so the loop stops
+    if (dirty || moving || frame.busy || move || done) wake();
+    else if (alive || mode === 'menu') { clearTimeout(timer); timer = setTimeout(wake, 36); }
   }
   function drawLoose(list) {
     if (!faceUp()) return;
@@ -256,9 +391,9 @@
     list.sort(function (a, b) { return a[2].z - b[2].z; });
     list.forEach(function (l) {
       if (l[2].z < 3) return;
-      var q = place(l[1]), z = l[2].z, c = geo.cell * (1 + z / 900);
-      ctx.globalAlpha = Math.max(0, 0.26 - z / 900);
-      plane(ctx, q[0] + z * 0.16, q[1] + z * 0.22, 0); box(ctx, -c / 2, -c / 2, c, 6); ctx.fillStyle = '#000'; ctx.fill();
+      var q = place(l[1]), z = l[2].z, c = geo.cell;
+      ctx.globalAlpha = Math.max(0, 0.24 - z / 1400);
+      plane(ctx, q[0] + z * LX, q[1] + z * LY, 0); box(ctx, -c / 2, -c / 2, c, 6); ctx.fillStyle = '#000'; ctx.fill();
     });
     ctx.restore();
     list.forEach(function (l) { var q = place(l[1]), s = l[2]; drawTile(ctx, l[0], q[0], q[1], l[3] + s.z, s.rx, s.ry, s.rz, s.a); });
@@ -270,18 +405,17 @@
     var busy = false;
     if (hand || move) return true;
     if (Math.abs(speed.yaw) > 0.02) { cam.yaw += speed.yaw * dt; speed.yaw *= Math.exp(-2.4 * dt); busy = true; } else speed.yaw = 0;
-    if (cam.flip || speed.flip) {
-      var goal = Math.round((cam.flip + speed.flip * 0.28) / TURN) * TURN;
-      speed.flip += ((goal - cam.flip) * 60 - speed.flip * 9) * dt; cam.flip += speed.flip * dt; busy = true;
-      var off = goal - cam.flip;
-      if (Math.abs(off) < 0.09 && Math.abs(speed.flip) < 6) { cam.flip = 0; speed.flip = 0; slam(); }
+    if (cam.flip || speed.flip) {                                 // a damped spring toward one fixed goal, chosen when the finger let go
+      var slow = here && here.slow ? 0.45 : 1;
+      speed.flip += ((speed.goal - cam.flip) * 46 * slow - speed.flip * 12.5 * Math.sqrt(slow)) * dt; cam.flip += speed.flip * dt; busy = true;
+      if (Math.abs(speed.goal - cam.flip) < 0.04 && Math.abs(speed.flip) < 1.2) { cam.flip = 0; speed.flip = speed.goal = 0; slam(); }
     }
     return busy;
   }
-  function slam() {                                               // the board lands: everything on and around it jumps
+  function slam() {                                               // the board lands: its tiles jump, the ground shakes a little
     fx('slam');
-    tiles.forEach(function (t, i) { hop(i, 10 + Math.random() * 16, Math.random() * 50); });
-    props.forEach(function (p) { bounce(p, 7 + Math.random() * 6, 30); });
+    tiles.forEach(function (t, i) { hop(i, 5 + Math.random() * 9, Math.random() * 50); });
+    props.forEach(function (p) { if (!p.hover) bounce(p, 2 + Math.random() * 2, 30); });
   }
   function bounce(p, jump, wait) { if (p.act && p.act !== 'tap') return; p.act = 'tap'; p.at = now() + (wait || 0); p.jump = jump; }
 
@@ -312,7 +446,7 @@
   function under(x, y) {                                          // what is at this point of the screen
     var hit = null, s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
     props.forEach(function (p) {
-      var a = spot(p), o = point(a.x, a.y, -SLAB), k = cam.k * a.k, q = a.x * s + a.y * c;
+      var a = spot(p, now()), o = point(a.x, a.y, -SLAB + a.up * a.k), k = cam.k * a.k, q = a.x * s + a.y * c;
       var r = Math.max(p.r * k, 16), top = o[1] - p.h * k * lean() - 6;
       if (Math.abs(x - o[0]) < r && y > top && y < o[1] + r * 0.7 && (!hit || q > hit.q)) hit = { prop: p, q: q };
     });
@@ -330,7 +464,7 @@
   function tap(x, y) {
     var h = under(x, y);
     if (!h) return;
-    if (h.prop) { bounce(h.prop, h.prop.flat ? 8 : 34); fx('boing', clamp(h.prop.h / 100, 0, 1)); }
+    if (h.prop) { bounce(h.prop, h.prop.flat ? 4 : h.prop.h > 45 ? 10 : 20); fx(h.prop.cat ? 'meow' : 'boing', clamp(h.prop.h / 100, 0, 1)); }
     else if (h.cell != null && tiles[h.cell] && !tiles[h.cell].act) { hop(h.cell, 110); fx('pick', tiles[h.cell].v); setTimeout(function (v) { if (mode === 'menu' && on) fx('land', v); }, 960, tiles[h.cell].v); }
     else if (h.cell != null) {                                    // an empty hole sends a wave through the tiles
       tiles.forEach(function (t, i) { var d = Math.hypot((i / 9 | 0) - (h.cell / 9 | 0), i % 9 - h.cell % 9); hop(i, Math.max(6, 34 - d * 4), d * 55); });
@@ -350,8 +484,11 @@
     node.addEventListener('pointermove', function (e) {
       if (!hand || e.pointerId !== hand.id) return;
       var dx = e.clientX - hand.x, dy = e.clientY - hand.y, ax = Math.abs(e.clientX - hand.sx), ay = Math.abs(e.clientY - hand.sy), time = now(), dt = Math.max(8, time - hand.t) / 1000;
-      if (!hand.way) { if (Math.max(ax, ay) < 9) return; hand.way = hand.board && ay > ax ? 'flip' : 'spin'; fx(hand.way === 'flip' ? 'flip' : 'open'); }
-      if (hand.way === 'flip') { var f = dy * 0.0125; cam.flip += f; speed.flip = speed.flip * 0.5 + f / dt * 0.5; }
+      if (!hand.way) { if (Math.max(ax, ay) < 9) return; hand.way = hand.board && here.flip && ay > ax * 1.3 ? 'flip' : 'spin'; hand.flip = cam.flip; fx(hand.way === 'flip' ? 'flip' : 'open'); }
+      if (hand.way === 'flip') {                                  // the edge follows the finger, and gets heavy past upside down
+        var f = dy / (geo.board * 0.62 * cam.k); if (Math.abs(cam.flip) > 2.6 && f * cam.flip > 0) f *= 0.25;
+        cam.flip = clamp(cam.flip + f, -4.2, 4.2); speed.flip = speed.flip * 0.6 + f / dt * 0.4;
+      }
       else { var a = -dx / (radius() * cam.k); cam.yaw += a; speed.yaw = speed.yaw * 0.5 + a / dt * 0.5; cam.tilt = clamp(cam.tilt - dy * 0.004, 0.3, 1.22); }
       hand.x = e.clientX; hand.y = e.clientY; hand.t = time; wake();
     });
@@ -359,7 +496,9 @@
       if (!hand || e.pointerId !== hand.id) return;
       var h = hand; hand = null;
       if (now() - h.t > 90) speed.yaw = speed.flip = 0;           // held still before letting go: no flick
-      speed.flip = clamp(speed.flip, -22, 22); speed.yaw = clamp(speed.yaw, -9, 9);
+      speed.flip = clamp(speed.flip, -5, 5); speed.yaw = clamp(speed.yaw, -4, 4);
+      var end = cam.flip + speed.flip * 0.22;                     // past the half turn it goes all the way round, otherwise back
+      speed.goal = end > Math.PI * 0.8 ? TURN : end < -Math.PI * 0.8 ? -TURN : 0;
       if (!h.way && e.type === 'pointerup') tap(e.clientX, e.clientY);
       dirty = true; wake();
     };
@@ -375,9 +514,9 @@
     var r = f.board, fit = function (free) { var k = free / BAND; return k < 0.3 ? 0 : Math.min(1.1, k); };
     return { x: r.left + r.width / 2, y: r.top + r.height / 2, k: 1, yaw: 0, tilt: 0, n: fit(r.top - f.top), s: fit(f.bottom - r.bottom - 8), e: r.left < 70 ? 0 : 1, ground: 0, flip: 0 };
   }
-  function set(v) { Object.keys(v).forEach(function (k) { cam[k] = v[k]; }); move = null; speed.yaw = speed.flip = 0; hand = null; dirty = true; }
+  function set(v) { Object.keys(v).forEach(function (k) { cam[k] = v[k]; }); move = null; speed.yaw = speed.flip = speed.goal = 0; hand = null; dirty = true; }
   function swing(to, ms, wait, then) {
-    cam.yaw = wrap(cam.yaw); cam.flip = wrap(cam.flip); speed.yaw = speed.flip = 0; hand = null;
+    cam.yaw = wrap(cam.yaw); cam.flip = wrap(cam.flip); speed.yaw = speed.flip = speed.goal = 0; hand = null;
     if (calm) { set(to); wake(); setTimeout(then || function () {}, 30); return; }
     var t = now(), from = {};
     Object.keys(to).forEach(function (k) { from[k] = cam[k]; });
@@ -399,17 +538,20 @@
       canvas.width = still.width = Math.round(W * dpr); canvas.height = still.height = Math.round(H * dpr);
       ready = true; dirty = true; wake();
     },
-    colors: function (c) { col = c; dirty = true; wake(); },
-    on: function (yes) { on = yes; canvas.hidden = !yes; if (yes) { dirty = true; prev = now(); wake(); } else hand = null; },
+    /* Still scenery saves battery. */
+    animate: function (yes) { alive = yes && !calm; dirty = true; wake(); },
+    colors: function (c) { col = c; learn(c.accent); dirty = true; wake(); },
+    on: function (yes) { on = yes; canvas.hidden = !yes; if (yes) { dirty = true; prev = now(); wake(); } else { hand = null; clearTimeout(timer); } },
     /* Scenery for a difficulty. The old one shrinks away while the new one pops up. */
-    theme: function (i, instant) {
-      if (i === theme) return;
-      theme = i;
-      var time = now();
+    theme: function (d, n, instant) {
+      if (theme === d + '/' + n) return;
+      theme = d + '/' + n; here = root.Scenery.info(d, n);
+      var time = now(), i, seed = 7, far = geo.board / 2 + BAND;
       gone = instant || calm ? [] : props; gone.forEach(function (p) { p.act = 'shrink'; p.at = time + Math.random() * 160; });
-      props = root.Scenery.build(i);
+      props = root.Scenery.build(d, n);
+      for (waves = []; waves.length < 64;) { seed = seed * 16807 % 2147483647; i = seed / 2147483647 * 2 - 1; seed = seed * 16807 % 2147483647; var y = (seed / 2147483647 * 2 - 1) * far; if (Math.abs(i * far) > geo.board / 2 + 12 || Math.abs(y) > geo.board / 2 + 12) waves.push([i * far, y]); }
       props.forEach(function (p) {
-        p.parts = p.parts.map(function (s) { return s.band ? bands(s) : s; });
+        p.place = here;
         if (!instant && !calm) { p.act = 'grow'; p.at = time + 260 + Math.random() * 520; }
       });
       dirty = true; wake();
@@ -438,6 +580,6 @@
     },
     /* The real board took over: keep only the scenery. */
     settle: function (view) { mode = 'game'; showBoard = false; tiles = new Array(81).fill(null); leaving = []; set(topView(view)); wake(); },
-    look: function () { return { yaw: cam.yaw, flip: cam.flip, tilt: cam.tilt, busy: !!raf, tiles: tiles.map(function (t) { return t ? t.v : 0; }), at: props.map(function (p) { var a = spot(p); return point(a.x, a.y, -SLAB); }), act: props.map(function (p) { return p.act || ''; }) }; }
+    look: function () { return { place: here && here.name, speed: speed.flip, yaw: cam.yaw, flip: cam.flip, tilt: cam.tilt, busy: !!raf, tiles: tiles.map(function (t) { return t ? t.v : 0; }), at: props.map(function (p) { var a = spot(p); return point(a.x, a.y, -SLAB); }), act: props.map(function (p) { return p.act || ''; }) }; }
   };
 })(this);

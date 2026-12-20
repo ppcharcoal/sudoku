@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var E = window.Engine, A = window.Art, Scene = window.Scene, Sound = window.Sound, native = window.Android || null;
+  var E = window.Engine, A = window.Art, Scene = window.Scene, Scenery = window.Scenery, Sound = window.Sound, native = window.Android || null;
   var $ = function (id) { return document.getElementById(id); };
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function el(tag, cls, text) {
@@ -21,7 +21,7 @@
   }
 
   var S = {
-    name: 'Player', avatar: 0, theme: null, accent: 'mono', frame: 'none', sound: true, pick: 0,
+    name: 'Player', avatar: 0, theme: null, accent: 'mono', frame: 'none', sound: true, motion: true, pick: 0, places: [0, 0, 0, 0, 0], made: [],
     xp: 0, beaten: [0, 0, 0, 0, 0], flawless: null, best: 0, got: [], fresh: 0, played: 0, history: [], game: null
   };
   var photo = load('photo') || '';
@@ -75,8 +75,7 @@
     st.setProperty('--tint', 'rgba(' + rgb + ',' + (d ? 0.2 : S.accent === 'mono' ? 0.13 : 0.2) + ')');
     var css = getComputedStyle(document.documentElement), v = function (n) { return css.getPropertyValue('--' + n).trim(); };
     Scene.colors({ ink: v('ink'), accent: hex, slab: v('slab'), slabSide: v('slab-side'), hole: v('hole'), wall: d ? '#060606' : '#8f8f8f',
-      fixed: v('fixed'), tile: v('tile'), side: v('tile-side'), shade: v('shade'), dark: d,
-      ground: d ? '#1c1c1c' : '#e7e7e7', groundSide: d ? '#0a0a0a' : '#c4c4c4' });
+      fixed: v('fixed'), tile: v('tile'), side: v('tile-side'), shade: v('shade'), dark: d, });
     if (native) native.bars(d);
   }
 
@@ -100,7 +99,7 @@
     var from = leftBoard; leftBoard = null;
     if (from) replay($('play'), 'entering', 800);
     if (!from && S.game) S.pick = S.game.diff;
-    Scene.theme(S.pick, !themed); themed = true;
+    Scene.theme(S.pick, S.places[S.pick], !themed); themed = true;
     Scene.menu($('stage').getBoundingClientRect(), from, G);
   }
   function openNew() {
@@ -186,6 +185,13 @@
       var b = el('button', '', t[1]);
       b.setAttribute('aria-pressed', S.sound === t[0]);
       b.onclick = function () { S.sound = t[0]; save(); Sound.enable(S.sound); sfx('land', 3); renderProfile(); };
+      box.appendChild(b);
+    });
+    box = $('motions'); box.textContent = '';
+    [[true, 'Moving'], [false, 'Still']].forEach(function (t) {
+      var b = el('button', '', t[1]);
+      b.setAttribute('aria-pressed', S.motion === t[0]);
+      b.onclick = function () { S.motion = t[0]; save(); Scene.animate(S.motion); renderProfile(); };
       box.appendChild(b);
     });
     box = $('themes'); box.textContent = '';
@@ -311,7 +317,7 @@
     entering = true; $('game').classList.add('entering');
     show('game');
     var run = G, v = settled();
-    Scene.theme(G.diff);
+    Scene.theme(G.diff, S.places[G.diff]);
     Scene.play(v, G, function () {
       if (!entering || run !== G) return;
       entering = false; $('game').classList.remove('entering'); last = performance.now();
@@ -335,8 +341,20 @@
   var G = null, cells = [], slots = [], flying = [], ghost, sel = 0, selCell = -1, noting = false, resultTimer = 0;
 
   function start(diff, fromMenu) {
-    if (!E.unlocked(S.beaten, diff)) return;
-    var p = E.generate(diff);
+    if (!E.unlocked(S.beaten, diff) || loading) return;
+    var place = (S.places[diff] + 1 + Math.floor(Math.random() * 2)) % Scenery.count, known = S.made[diff];
+    // Making a puzzle is usually instant. Where it is not, or not known yet for a hard one, say what is happening.
+    if (known > 160 || (known == null && diff > 1)) {
+      busy(Scenery.info(diff, place).name);
+      setTimeout(function () { make(diff, place, fromMenu); setTimeout(ready, 420); }, 80);
+    } else make(diff, place, fromMenu);
+  }
+  var loading = true;                            // the page starts with the loading screen up
+  function busy(text) { loading = true; $('loadText').textContent = text; $('loading').classList.remove('gone'); }
+  function ready() { loading = false; $('loading').classList.add('gone'); }
+  function make(diff, place, fromMenu) {
+    var t0 = performance.now(), p = E.generate(diff);
+    S.made[diff] = Math.round(performance.now() - t0); S.places[diff] = place;
     G = S.game = {
       diff: diff, puzzle: p.puzzle, solution: p.solution, grid: p.puzzle.slice(),
       notes: new Array(81).fill(0), ms: 0, mistakes: 0
@@ -344,7 +362,7 @@
     sel = 0; selCell = -1; noting = false;
     save(); close();
     if (fromMenu) { enter(); return; }
-    S.pick = diff; show('game'); Scene.theme(diff); Scene.settle(view()); sfx('swing');
+    S.pick = diff; show('game'); Scene.theme(diff, S.places[diff]); Scene.settle(view()); sfx('swing');
     cells.forEach(function (c, i) { if (G.grid[i]) { var w = (E.ROW[i] + E.COL[i]) * 0.032; wave(c, 'deal', w, 900); setTimeout(sfx, w * 1000 + 340, 'deal'); } });
   }
   function resume() { G = S.game; sel = 0; selCell = -1; enter(); }
@@ -700,6 +718,7 @@
 
   /* ---------- wiring ---------- */
   Sound.enable(S.sound);
+  Scene.animate(S.motion);
   Scene.init($('scene'), $('stage'), function () { return E.generate(0).solution; }, calm, sfx);
   buildGame(); layout(); applyTheme();
   show('play');
@@ -717,7 +736,8 @@
   // Every button without a sound of its own clicks.
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
-    if (b && !b.closest('#tray, #accents, #frames, #sounds') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') sfx('tap');
+    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') sfx('tap');
   }, true);
+  requestAnimationFrame(function () { requestAnimationFrame(ready); });   // the first picture is on screen
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 })();

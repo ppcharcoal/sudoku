@@ -31,7 +31,7 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     }
     const noSideScroll = async () => assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.screen:not([hidden])')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id)), []);
 
-    await page.goto(url); await page.waitForTimeout(150);
+    await page.goto(url); await page.waitForTimeout(600); assert(await page.locator('#loading').isHidden());
     assert(await page.locator('#resume').isHidden()); await noSideScroll(); await shot('play');
 
     // Only Easy is open at first.
@@ -41,7 +41,7 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     await page.tap('.level >> nth=3', { force: true }); assert.strictEqual((await state())?.game || null, null);
     await page.tap('.level >> nth=0'); await page.waitForTimeout(300); await shot('swing1'); await page.waitForTimeout(300); await shot('swing2');
     await page.waitForTimeout(1500); assert.strictEqual((await state()).game.diff, 0);
-    assert(await page.locator('#scene').isVisible()); assert.strictEqual(await page.evaluate(() => Scene.look().busy), false, 'nothing is drawn while playing');
+    assert(await page.locator('#scene').isVisible()); assert.match(await page.evaluate(() => Scene.look().place), /Park|Cat garden|Farm/);
     assert.strictEqual(await page.locator('#game.entering').count(), 0);
 
     // With Medium beaten, Hard is open and Expert is not.
@@ -49,7 +49,7 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     await page.tap('#newGame'); await page.waitForTimeout(350);
     assert.strictEqual(await page.locator('.level.locked').count(), 2);
     await page.evaluate(() => { Storage.prototype.setItem = function (k, v) { this[k] = v; }; });
-    await page.tap('.level >> nth=2'); await page.waitForTimeout(1900); await shot('game');
+    await page.tap('.level >> nth=2'); await page.waitForTimeout(60); assert(await page.locator('#loading').isVisible()); await shot('loading'); await page.waitForTimeout(2300); await shot('game');
     const fits = await page.evaluate(() => {
       const r = s => document.querySelector(s).getBoundingClientRect(), b = r('#board'), i = r('.info'), t = r('#tray');
       return { ok: b.left >= 0 && b.right <= innerWidth && b.top >= i.bottom && b.bottom + 8 <= t.top && t.bottom <= innerHeight,
@@ -111,8 +111,16 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     let l = await look(); assert(l.tiles.filter((v, i) => v && v === g9[i]).length < 20, 'menu board is not the paused one');
     const st = await page.locator('#stage').boundingBox(), px = st.x + st.width / 2, py = st.y + st.height * 0.53;
     await touch('touchStart', px, py); for (let i = 1; i < 9; i++) await touch('touchMove', px, py + i * 14);
-    l = await look(); assert(Math.abs(l.flip) > 0.8, 'dragging down flips the board'); await page.waitForTimeout(80); await shot('flip'); await touch('touchEnd'); await page.waitForTimeout(2200);
+    l = await look(); const canFlip = await page.evaluate(() => Scenery.info(2, JSON.parse(localStorage.state).places[2]).flip); assert.strictEqual(Math.abs(l.flip) > 0.3, !!canFlip, 'the board turns over only where that makes sense'); await page.waitForTimeout(80); await shot('flip'); await touch('touchEnd'); await page.waitForTimeout(2200);
     assert.strictEqual((await look()).flip, 0, 'board lands face up');
+    // Hard flicks, up and down, in a place that allows flipping: one smooth turn, no jitter.
+    await page.evaluate(() => Scene.theme(0, 0, true)); await page.waitForTimeout(100);
+    for (const way of [-1, 1]) {
+      await touch('touchStart', px, py); for (let i = 1; i < 7; i++) { await touch('touchMove', px, py + way * i * 30); } await touch('touchEnd');
+      const track = await page.evaluate(() => new Promise(done => { const a = [], t = performance.now(); (function go() { const l = Scene.look(); a.push([l.flip, l.speed]); performance.now() - t < 2600 ? requestAnimationFrame(go) : done(a); })(); }));
+      const speeds = track.map(t => t[1]).filter(v => Math.abs(v) > 0.6), turns = speeds.filter((v, i) => i && Math.sign(v) !== Math.sign(speeds[i - 1])).length;
+      assert(Math.max(...track.map(t => Math.abs(t[1]))) < 17, 'flip is not wild'); assert(turns <= 2, 'flip does not change its mind: ' + turns); assert.strictEqual(track[track.length - 1][0], 0, 'ends face up');
+    }
     const y0 = (await look()).yaw; await touch('touchStart', px, py); for (let i = 1; i < 8; i++) await touch('touchMove', px - i * 10, py); await touch('touchEnd');
     assert(Math.abs((await look()).yaw - y0) > 0.1, 'dragging sideways spins it'); await page.waitForTimeout(1500);
     l = await look(); const n = l.at.findIndex(a => a[0] > 20 && a[0] < w - 20 && a[1] > st.y + 30 && a[1] < st.y + st.height - 10);
@@ -160,7 +168,8 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     await page.evaluate(() => { document.querySelector('#ranks').scrollTop = 9999; }); await page.waitForTimeout(100); await shot('ranks2');
     const back = []; for (let i = 0; i < 3; i++) back.push(await page.evaluate(() => onBack()));
     assert.deepStrictEqual(back, [true, true, false], 'ranks, profile, play, leave');
-    await page.waitForTimeout(400); await page.tap('#newGame'); await page.waitForTimeout(300); await shot('new-dark'); await page.tap('.level >> nth=4'); await page.waitForTimeout(1900);
+    await page.waitForTimeout(400); await page.tap('#newGame'); await page.waitForTimeout(300); await shot('new-dark'); await page.tap('.level >> nth=4'); await page.waitForTimeout(2500);
+    if (w === 412) { await page.tap('#notes'); await page.waitForTimeout(300); await shot('notes-dark'); await page.tap('#notes'); }
     g = (await state()).game; const m = g.grid.indexOf(0, 30);
     await drag(g.solution[m], m, () => shot('drag-dark'));
     assert.deepStrictEqual(errors, []);
