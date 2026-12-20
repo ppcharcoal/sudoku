@@ -4,14 +4,17 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline, needs
 
 **[Download sudoku.apk](https://github.com/ppcharcoal/sudoku/raw/main/sudoku.apk)**. Open it on your phone and allow installs from your browser when Android asks.
 
-![Menu, camera swinging onto the board, dropping a tile, achievements](docs/screens.png)
+![Menu, flipping the board, a game, notes mode, dark theme](docs/screens.png)
 
 ## Playing
 
 - Press New game and pick a difficulty. Each one opens when you beat the one before it.
 - Drag a number tile from its stack onto the board. The outline shows the hole it will fall into.
 - A wrong number rattles, hops back to its stack and counts as one mistake.
-- Tap a number to highlight it on the board. Turn on Notes to drop pencil marks instead.
+- Tap a number to highlight it on the board. Turn on Notes to drop pencil marks instead: the tray turns dark and the tiles become round chips.
+- On the menu, drag sideways to spin the scene, drag the board up or down to flip it, and tap tiles, holes or scenery. The board there is random and never shows your paused puzzle.
+- The scenery changes with the difficulty: park, village, city, mountains, moon.
+- Sound can be turned off in the Profile tab.
 - The back arrow pauses the game. Continue it from the menu at any time, even after closing the app. The clock only runs while the board is open.
 
 ## Scoring
@@ -53,6 +56,6 @@ Each of the 18 achievements unlocks an accent color or a profile picture frame. 
 
 ## Building
 
-`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`, and the 3D menu board in `scene.js`. Tests: `node tests/engine.test.js` and `node tests/ui.test.js` (needs Playwright).
+`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`, the 3D scene is in `scene.js` and `scenery.js`, and the sounds are generated in `sound.js`. Tests: `node tests/engine.test.js`, and `tests/ui.test.js` and `tests/sound.test.js` (these need Playwright).
 
 The font is [Overpass](FONT-LICENSE.txt), under the SIL Open Font License.

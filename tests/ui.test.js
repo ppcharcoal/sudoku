@@ -6,7 +6,7 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
 
 (async () => {
   const browser = await chromium.launch();
-  for (const [w, h] of [[320, 568], [360, 640], [412, 870], [800, 1100]]) {
+  for (const [w, h] of [[412, 870], [320, 568], [360, 640], [800, 1100]]) {
     const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: 2, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => m.type() === 'error' && errors.push(m.text()));
@@ -37,10 +37,12 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     // Only Easy is open at first.
     await page.waitForTimeout(2500); await shot('demo');
     await page.tap('#newGame'); await page.waitForTimeout(350); await shot('new');
-    assert.strictEqual(await page.locator('.level.locked:disabled').count(), 4);
+    assert.strictEqual(await page.locator('.level.locked[aria-disabled=true]').count(), 4);
+    await page.tap('.level >> nth=3', { force: true }); assert.strictEqual((await state())?.game || null, null);
     await page.tap('.level >> nth=0'); await page.waitForTimeout(300); await shot('swing1'); await page.waitForTimeout(300); await shot('swing2');
     await page.waitForTimeout(1500); assert.strictEqual((await state()).game.diff, 0);
-    assert(await page.locator('#scene').isHidden()); assert.strictEqual(await page.locator('#game.entering').count(), 0);
+    assert(await page.locator('#scene').isVisible()); assert.strictEqual(await page.evaluate(() => Scene.look().busy), false, 'nothing is drawn while playing');
+    assert.strictEqual(await page.locator('#game.entering').count(), 0);
 
     // With Medium beaten, Hard is open and Expert is not.
     await restart(() => ({ beaten: [1, 1, 0, 0, 0], flawless: [0, 0, 0, 0, 0], got: ['beat0', 'beat1', 'rank0'], theme: 'light' }));
@@ -88,7 +90,7 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     assert.deepStrictEqual((await state()).game.grid, g.grid); assert.strictEqual((await state()).game.mistakes, 1);
 
     // Notes
-    await page.tap('#notes');
+    await page.tap('#notes'); await page.waitForTimeout(250); await drag(4, b, () => shot('notedrag')); await page.waitForTimeout(350); await drag(4, b); await page.waitForTimeout(350);
     for (const n of [1, 2, 3, 5, 8]) if (g.grid.filter(v => v === n).length < 9) { await drag(n, b); await page.waitForTimeout(300); }
     assert((await state()).game.notes[b] > 0); assert.strictEqual((await state()).game.mistakes, 1);
     await page.tap(`.cell[data-i="${b}"]`); await page.waitForTimeout(200); await shot('notes'); await page.tap('#notes');
@@ -103,7 +105,20 @@ const url = 'file://' + path.resolve(__dirname, '../app/src/main/assets/index.ht
     await shot('opening'); await page.tap('#newGame'); await page.waitForTimeout(350); assert.match(await page.textContent('#replaceNote'), /paused Hard/);
     await page.evaluate(() => onBack());
     assert.strictEqual((await state()).game.ms, t1);
-    await page.waitForTimeout(1600); await shot('paused'); await page.tap('#resume'); await page.waitForTimeout(380); await shot('swing3'); await page.waitForTimeout(700);
+    await page.waitForTimeout(2600); await shot('paused');
+    // The menu never shows the paused puzzle, and it can be played with.
+    const look = () => page.evaluate(() => Scene.look()), g9 = (await state()).game.grid;
+    let l = await look(); assert(l.tiles.filter((v, i) => v && v === g9[i]).length < 20, 'menu board is not the paused one');
+    const st = await page.locator('#stage').boundingBox(), px = st.x + st.width / 2, py = st.y + st.height * 0.53;
+    await touch('touchStart', px, py); for (let i = 1; i < 9; i++) await touch('touchMove', px, py + i * 14);
+    l = await look(); assert(Math.abs(l.flip) > 0.8, 'dragging down flips the board'); await page.waitForTimeout(80); await shot('flip'); await touch('touchEnd'); await page.waitForTimeout(2200);
+    assert.strictEqual((await look()).flip, 0, 'board lands face up');
+    const y0 = (await look()).yaw; await touch('touchStart', px, py); for (let i = 1; i < 8; i++) await touch('touchMove', px - i * 10, py); await touch('touchEnd');
+    assert(Math.abs((await look()).yaw - y0) > 0.1, 'dragging sideways spins it'); await page.waitForTimeout(1500);
+    l = await look(); const n = l.at.findIndex(a => a[0] > 20 && a[0] < w - 20 && a[1] > st.y + 30 && a[1] < st.y + st.height - 10);
+    if (n >= 0) { await touch('touchStart', l.at[n][0], l.at[n][1] - 3); await touch('touchEnd'); assert((await look()).act.includes('tap'), 'scenery bounces'); }
+    await touch('touchStart', px, py); await touch('touchEnd'); await page.waitForTimeout(250); await shot('spun'); await page.waitForTimeout(500);
+    await page.tap('#resume'); await page.waitForTimeout(450); await shot('swing3'); await page.waitForTimeout(1300);
     assert.strictEqual(await page.locator(`.cell[data-i="${a}"]`).textContent(), String(g.solution[a]));
 
     // Finish it, dropping tiles faster than they land.

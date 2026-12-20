@@ -14,6 +14,7 @@
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H5m6-7-7 7 7 7"/></symbol>
     <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
     <symbol id="i-pencil" viewBox="0 0 24 24"><path d="m4 20 1-4.500L16.500 4l3.500 3.500L8.500 19 4 20Zm10-13.500 3.500 3.500"/></symbol>
+    <symbol id="i-tile" viewBox="0 0 24 24"><path d="M5 5h14v14H5zM12 9v6"/></symbol>
     <symbol id="i-lock" viewBox="0 0 24 24"><path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.500 4.500 4.500L19 7.500"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500v15L19.500 12 7 4.500Z"/></symbol>
@@ -67,6 +68,7 @@
   <h2>Picture</h2><div id="pictures" class="picks"></div>
   <input id="photoInput" type="file" accept="image/*" hidden>
   <button id="photoBtn" class="btn">Choose a photo</button>
+  <h2>Sound</h2><div id="sounds" class="segment pair"></div>
   <h2>Theme</h2><div id="themes" class="segment"></div>
 </main>
 
@@ -93,7 +95,7 @@
     <span id="gMistakesWrap">Mistakes <b id="gMistakes"></b></span>
   </div>
   <div class="mid"><div id="board" class="board"></div></div>
-  <div id="tray" class="tray"></div>
+  <div id="tray" class="tray"><span id="noteLabel">Notes mode</span></div>
 </main>
 
 <nav id="tabs">
@@ -128,6 +130,8 @@
 
 <script src="engine.js"></script>
 <script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="scenery.js"></script>
 <script src="scene.js"></script>
 <script src="app.js"></script>
 </body>

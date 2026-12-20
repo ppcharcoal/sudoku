@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var E = window.Engine, A = window.Art, Scene = window.Scene, native = window.Android || null;
+  var E = window.Engine, A = window.Art, Scene = window.Scene, Sound = window.Sound, native = window.Android || null;
   var $ = function (id) { return document.getElementById(id); };
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   function el(tag, cls, text) {
@@ -21,7 +21,7 @@
   }
 
   var S = {
-    name: 'Player', avatar: 0, theme: null, accent: 'mono', frame: 'none',
+    name: 'Player', avatar: 0, theme: null, accent: 'mono', frame: 'none', sound: true, pick: 0,
     xp: 0, beaten: [0, 0, 0, 0, 0], flawless: null, best: 0, got: [], fresh: 0, played: 0, history: [], game: null
   };
   var photo = load('photo') || '';
@@ -53,6 +53,7 @@
     var m = Math.floor(ms / 60000), h = Math.floor(m / 60);
     return h ? h + 'h ' + (m % 60) + 'm' : m + 'm';
   }
+  var sfx = Sound.play;
   function haptic(kind) { if (native) try { native.haptic(kind); } catch (e) { /* not supported */ } }
   function find(list, id) { return list.filter(function (x) { return x.id === id; })[0] || list[0]; }
 
@@ -74,7 +75,8 @@
     st.setProperty('--tint', 'rgba(' + rgb + ',' + (d ? 0.2 : S.accent === 'mono' ? 0.13 : 0.2) + ')');
     var css = getComputedStyle(document.documentElement), v = function (n) { return css.getPropertyValue('--' + n).trim(); };
     Scene.colors({ ink: v('ink'), accent: hex, slab: v('slab'), slabSide: v('slab-side'), hole: v('hole'), wall: d ? '#060606' : '#8f8f8f',
-      fixed: v('fixed'), tile: v('tile'), side: v('tile-side'), shade: v('shade') });
+      fixed: v('fixed'), tile: v('tile'), side: v('tile-side'), shade: v('shade'), dark: d,
+      ground: d ? '#1c1c1c' : '#e7e7e7', groundSide: d ? '#0a0a0a' : '#c4c4c4' });
     if (native) native.bars(d);
   }
 
@@ -88,6 +90,7 @@
   }
 
   /* ---------- play tab ---------- */
+  var themed = false;
   function renderPlay() {
     $('miniLevel').textContent = 'Level ' + E.levelOf(S.xp).level;
     paintPic($('miniPic'), S.avatar, S.frame);
@@ -96,9 +99,12 @@
     if (S.game) $('resumeInfo').textContent = E.DIFFS[S.game.diff].name + ', ' + clock(S.game.ms);
     var from = leftBoard; leftBoard = null;
     if (from) replay($('play'), 'entering', 800);
-    Scene.menu($('stage').getBoundingClientRect(), S.game, from, G);
+    if (!from && S.game) S.pick = S.game.diff;
+    Scene.theme(S.pick, !themed); themed = true;
+    Scene.menu($('stage').getBoundingClientRect(), from, G);
   }
   function openNew() {
+    sfx('open');
     var list = $('levels'); list.textContent = '';
     $('replaceNote').textContent = S.game ? 'This gives up your paused ' + E.DIFFS[S.game.diff].name + ' game.' : '';
     E.DIFFS.forEach(function (d, i) {
@@ -107,8 +113,8 @@
       g.appendChild(el('small', '', !open ? 'Beat ' + E.DIFFS[i - 1].name + ' to unlock' : n ? 'Beaten ' + n + (n === 1 ? ' time' : ' times') : 'Not beaten yet'));
       b.appendChild(art('art-box', A.shape(i))); b.appendChild(g);
       b.appendChild(open ? el('span', 'end', '+' + d.xp + ' EXP') : icon('i-lock'));
-      b.disabled = !open;
-      b.onclick = function () { start(i, true); };
+      b.setAttribute('aria-disabled', !open);
+      b.onclick = function () { if (open) start(i, true); else { sfx('locked'); replay(b, 'shake', 400); } };
       list.appendChild(b);
     });
     open('new');
@@ -175,6 +181,13 @@
       b.onclick = function () { S.avatar = o; save(); renderProfile(); };
       box.appendChild(b);
     });
+    box = $('sounds'); box.textContent = '';
+    [[true, 'On'], [false, 'Off']].forEach(function (t) {
+      var b = el('button', '', t[1]);
+      b.setAttribute('aria-pressed', S.sound === t[0]);
+      b.onclick = function () { S.sound = t[0]; save(); Sound.enable(S.sound); sfx('land', 3); renderProfile(); };
+      box.appendChild(b);
+    });
     box = $('themes'); box.textContent = '';
     [[null, 'Auto'], ['light', 'Light'], ['dark', 'Dark']].forEach(function (t) {
       var b = el('button', '', t[1]);
@@ -193,13 +206,13 @@
       b.setAttribute('aria-label', o.name + (open ? '' : ', locked'));
       b.setAttribute('aria-pressed', S[key] === o.id);
       b.onclick = function () {
-        if (!open) { toast(need.how + ' to unlock this ' + (key === 'accent' ? 'color' : 'frame') + '.'); return; }
+        if (!open) { sfx('locked'); toast(need.how + ' to unlock this ' + (key === 'accent' ? 'color' : 'frame') + '.'); return; }
         wear(key, o.id); renderProfile();
       };
       box.appendChild(b);
     });
   }
-  function wear(key, id) { S[key] = id; save(); applyTheme(); haptic('tick'); }
+  function wear(key, id) { S[key] = id; save(); applyTheme(); haptic('tick'); sfx('unlock'); }
   $('name').oninput = function () { S.name = this.value.trim() || 'Player'; save(); if (!S.avatar) paintPic($('pic'), S.avatar, S.frame); };
   $('name').onblur = renderProfile;
   $('name').onkeydown = function (e) { if (e.key === 'Enter') this.blur(); };
@@ -259,7 +272,7 @@
       b.classList.toggle('dot', b.dataset.tab === 'awards' && S.fresh > 0);
     });
     if (name !== 'profile') $(name).scrollTop = 0;
-    Scene.on(name === 'play' || (name === 'game' && entering));
+    Scene.on(name === 'play' || name === 'game');
     SCREENS[name]();
     last = performance.now();
   }
@@ -284,26 +297,35 @@
   var entering = false, leftBoard = null;         // leftBoard: where the board was when a game was left
   function toMenu() {
     cancelDrag(); clearTimeout(resultTimer); close(); save();
-    if (screen === 'game' && G && !entering) leftBoard = $('board').getBoundingClientRect();
+    if (screen === 'game') sfx('swing');
+    if (screen === 'game' && G && !entering) leftBoard = view();
     entering = false; $('game').classList.remove('entering');
     show('play');
   }
+  function view() {                              // the real board, and where the free space above and below it ends
+    return { board: $('board').getBoundingClientRect(), top: document.querySelector('.info').getBoundingClientRect().bottom + 6, bottom: $('tray').getBoundingClientRect().top - 6 };
+  }
   /* Opens the game. From the menu, the camera swings down onto the board first. */
-  function enter(isNew) {
+  function enter() {
+    S.pick = G.diff; sfx('swing');
     entering = true; $('game').classList.add('entering');
     show('game');
-    var run = G;
-    Scene.play($('board').getBoundingClientRect(), G, isNew, function () {
+    var run = G, v = settled();
+    Scene.theme(G.diff);
+    Scene.play(v, G, function () {
       if (!entering || run !== G) return;
       entering = false; $('game').classList.remove('entering'); last = performance.now();
-      requestAnimationFrame(function () { if (screen === 'game') Scene.on(false); });
+      requestAnimationFrame(function () { if (screen === 'game' && run === G) Scene.settle(v); });
     });
+  }
+  function settled() {                           // the same, measured without the controls' entrance animation
+    $('game').classList.add('still'); var v = view(); $('game').classList.remove('still'); return v;
   }
 
   // Android back button. Returns true when handled here.
   window.onBack = function () {
     if (sheet === 'result' || (screen === 'game' && !sheet)) { toMenu(); return true; }
-    if (sheet) { close(); return true; }
+    if (sheet) { sfx('close'); close(); return true; }
     if (screen === 'ranks') { show('profile'); return true; }
     if (screen !== 'play') { show('play'); return true; }
     return false;
@@ -321,11 +343,11 @@
     };
     sel = 0; selCell = -1; noting = false;
     save(); close();
-    if (fromMenu) { enter(true); return; }
-    show('game');
-    cells.forEach(function (c, i) { if (G.grid[i]) wave(c, 'deal', (E.ROW[i] + E.COL[i]) * 0.032, 900); });
+    if (fromMenu) { enter(); return; }
+    S.pick = diff; show('game'); Scene.theme(diff); Scene.settle(view()); sfx('swing');
+    cells.forEach(function (c, i) { if (G.grid[i]) { var w = (E.ROW[i] + E.COL[i]) * 0.032; wave(c, 'deal', w, 900); setTimeout(sfx, w * 1000 + 340, 'deal'); } });
   }
-  function resume() { G = S.game; sel = 0; selCell = -1; enter(false); }
+  function resume() { G = S.game; sel = 0; selCell = -1; enter(); }
 
   function buildGame() {
     var board = $('board'), b, i;
@@ -343,7 +365,7 @@
       var c = e.target.closest('.cell'); if (!c || !G || G.done) return;
       var i = +c.dataset.i;
       if (selCell === i) { selCell = -1; sel = 0; } else { selCell = i; sel = G.grid[i]; }
-      renderGame();
+      sfx('select', G.grid[i]); renderGame();
     });
     for (i = 1; i <= 9; i++) (function (d) {
       var t = slots[d] = el('div', 'slot'), stack = t.appendChild(el('div', 'stack')), top = stack.appendChild(el('div', 'top'));
@@ -354,7 +376,7 @@
     })(i);
     var n = el('button', 'slot toggle'); n.id = 'notes';
     var k = n.appendChild(el('span', 'knob')); k.appendChild(icon('i-pencil')); k.appendChild(el('span', '', 'Notes'));
-    n.onclick = function () { noting = !noting; haptic('pick'); renderGame(); };
+    n.onclick = function () { noting = !noting; haptic('pick'); sfx(noting ? 'notesOn' : 'notesOff'); renderGame(); };
     $('tray').appendChild(n);
   }
 
@@ -395,7 +417,10 @@
     }
     for (var t = 1; t <= 9; t++) renderSlot(t);
     $('notes').setAttribute('aria-pressed', noting);
-    $('tray').classList.toggle('noting', noting);
+    $('game').classList.toggle('noting', noting);
+    $('notes').firstChild.lastChild.textContent = noting ? 'Tiles' : 'Notes';
+    $('notes').querySelector('use').setAttribute('href', noting ? '#i-tile' : '#i-pencil');
+    $('notes').setAttribute('aria-label', noting ? 'Notes mode is on. Switch back to tiles' : 'Switch to notes mode');
   }
   function renderSlot(d) {
     var n = left(d) - flying[d];
@@ -443,7 +468,7 @@
 
   function pickUp(e, d) {
     if (drag || !G || G.done || entering || sheet || (e.button && e.button > 0)) return;
-    if (left(d) - flying[d] <= 0) { if (!left(d)) { sel = sel === d ? 0 : d; selCell = -1; renderGame(); } return; }
+    if (left(d) - flying[d] <= 0) { if (!left(d)) { sel = sel === d ? 0 : d; selCell = -1; sfx('select', d); renderGame(); } return; }
     e.preventDefault();
     var r = slots[d].querySelector('.top').getBoundingClientRect(), node = el('div', 'held' + (noting ? ' note' : ''));
     node.appendChild(el('i')); node.appendChild(el('div', '', d));
@@ -461,7 +486,7 @@
     flying[d]++;
     draw(drag);
     sel = d; selCell = -1;
-    renderGame(); haptic('pick');
+    renderGame(); haptic('pick'); sfx('pick', d);
     drag.raf = requestAnimationFrame(frame);
   }
 
@@ -506,7 +531,8 @@
       if (!wasOn) { void ghost.offsetWidth; ghost.style.transition = ''; }
       ghost.firstChild.textContent = drag.d;
       ghost.classList.toggle('note', drag.note);
-      haptic('tick');
+      ghost.style.setProperty('--col', (drag.d - 1) % 3); ghost.style.setProperty('--row', Math.floor((drag.d - 1) / 3));
+      haptic('tick'); sfx('hover');
     }
     ghost.classList.toggle('on', t >= 0);
     renderGame();
@@ -546,7 +572,7 @@
   }
   function landed(h) { h.node.remove(); flying[h.d]--; if (G) renderSlot(h.d); }
   function goHome(h) {
-    fly(h, { x: h.hx, y: h.hy, z: 0, s: 1, rx: 0, ry: 0 }, 260, glideCurve, h.moved ? 0.5 : 0, function () { landed(h); });
+    fly(h, { x: h.hx, y: h.hy, z: 0, s: 1, rx: 0, ry: 0 }, 260, glideCurve, h.moved ? 0.5 : 0, function () { landed(h); if (h.moved) sfx('home'); });
   }
   function cancelDrag() { if (drag) { goHome(release()); renderGame(); } }
 
@@ -574,14 +600,15 @@
     }
     if (h.note) {
       G.notes[i] ^= 1 << h.d;
-      fall(fit * 0.35, 90, function () { landed(h); });
+      var wrote = G.notes[i] & (1 << h.d);
+      fall(fit * 0.35, 90, function () { landed(h); sfx(wrote ? 'write' : 'erase'); });
       haptic('drop'); renderGame(); save(); return;
     }
     if (G.solution[i] !== h.d) {                  // does not fit: rattles on the hole, then hops back
       G.mistakes++; save();
       fall(fit * 1.04, 120, function () {
         h.node.classList.add('wrong'); h.side = '#7d0f18';
-        haptic('wrong'); if (game === G) { $('gMistakes').textContent = G.mistakes; replay($('gMistakesWrap'), 'bump', 500); }
+        haptic('wrong'); sfx('wrong'); if (game === G) { $('gMistakes').textContent = G.mistakes; replay($('gMistakesWrap'), 'bump', 500); }
         tween(430, function (t) {
           var w = Math.sin(t * Math.PI * 6) * (1 - t);
           h.x = cx + w * 7; h.ry = w * 26; h.z = 0.12 + Math.abs(w) * 0.2; draw(h);
@@ -595,12 +622,12 @@
     cells[i].classList.add('arriving');
     fall(fit, 120, function () {
       h.node.remove(); cells[i].classList.remove('arriving');
-      haptic('drop');
+      haptic('drop'); sfx('land', h.d);
       if (game !== G || screen !== 'game') return;
       replay(cells[i], 'land', 320); thud(i);
-      if (won) { ripple(cells.map(function (_, n) { return n; }), i, 'leap', 780); return; }
+      if (won) { sfx('win'); ripple(cells.map(function (_, n) { return n; }), i, 'leap', 780); return; }
       E.UNITS.forEach(function (u) {
-        if (u.indexOf(i) >= 0 && u.every(function (c) { return G.grid[c]; })) ripple(u.filter(function (c) { return c !== i; }), i, 'hop', 430);
+        if (u.indexOf(i) >= 0 && u.every(function (c) { return G.grid[c]; })) sfx('unit'), ripple(u.filter(function (c) { return c !== i; }), i, 'hop', 430);
       });
     });
     if (won) finish(); else save();
@@ -631,7 +658,7 @@
     $('again').textContent = 'Play another ' + d.name;
     renderUnlocks(fresh, opens);
     resultTimer = setTimeout(function () {
-      haptic('win'); open('result');
+      haptic('win'); open('result'); sfx(r1 > r0 ? 'rankup' : fresh.length || opens ? 'unlock' : 'open');
       setTimeout(function () { $('rBar').style.width = 100 * lv.into / lv.need + '%'; }, 300);
     }, 1750);
   }
@@ -665,17 +692,18 @@
     $('gTime').textContent = clock(G.ms);
     if (unsaved > 3000) { unsaved = 0; save(); }
   }, 250);
-  window.onSleep = function () { asleep = true; cancelDrag(); save(); };
+  window.onSleep = function () { asleep = true; Sound.sleep(); cancelDrag(); save(); };
   window.onWake = function () { asleep = false; last = performance.now(); if (!S.theme) applyTheme(); };
   document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { cancelDrag(); save(); } else last = performance.now();
+    if (document.hidden) { Sound.sleep(); cancelDrag(); save(); } else last = performance.now();
   });
 
   /* ---------- wiring ---------- */
-  Scene.init($('scene'), function () { return E.generate(0).solution; }, calm);
+  Sound.enable(S.sound);
+  Scene.init($('scene'), $('stage'), function () { return E.generate(0).solution; }, calm, sfx);
   buildGame(); layout(); applyTheme();
   show('play');
-  addEventListener('resize', function () { cancelDrag(); layout(); if (screen === 'play') renderPlay(); });
+  addEventListener('resize', function () { cancelDrag(); layout(); if (screen === 'play') renderPlay(); else if (screen === 'game') Scene.settle(view()); });
   Array.prototype.forEach.call($('tabs').children, function (b) { b.onclick = function () { show(b.dataset.tab); }; });
   $('toProfile').onclick = function () { show('profile'); };
   $('toRanks').onclick = function () { show('ranks'); };
@@ -685,6 +713,11 @@
   $('newGame').onclick = openNew;
   $('again').onclick = function () { start(G.diff); };
   $('toMenu').onclick = toMenu;
-  $('backdrop').onclick = function () { if (sheet !== 'result') close(); };
+  $('backdrop').onclick = function () { if (sheet !== 'result') { sfx('close'); close(); } };
+  // Every button without a sound of its own clicks.
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (b && !b.closest('#tray, #accents, #frames, #sounds') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') sfx('tap');
+  }, true);
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 })();

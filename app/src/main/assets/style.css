@@ -63,7 +63,7 @@ small { font-size: 14px; color: var(--muted); }
 
 /* Play tab: difficulty map */
 .mini { display: flex; align-items: center; gap: 8px; font-weight: 700; }
-.stage { flex: 1; min-height: 0; }
+.stage { flex: 1; min-height: 0; margin: 0 -20px; touch-action: none; }
 #scene { position: fixed; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; }
 .actions { display: grid; gap: 10px; flex: none; position: relative; z-index: 1; }
 
@@ -122,6 +122,7 @@ small { font-size: 14px; color: var(--muted); }
 .pick .lock { position: absolute; width: 22px; height: 22px; stroke: var(--ink); fill: var(--bg); }
 #photoBtn { margin-top: 16px; }
 .segment { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--slab); border-radius: 12px; padding: 5px; box-shadow: inset 0 3px 4px var(--hole-deep); }
+.segment.pair { grid-template-columns: repeat(2, 1fr); }
 .segment button { min-height: 44px; text-align: center; border-radius: 9px; font-weight: 600; }
 .segment [aria-pressed=true] { background: var(--card); box-shadow: 0 3px 0 var(--tile-side); color: var(--accent); font-weight: 700; }
 
@@ -180,8 +181,9 @@ small { font-size: 14px; color: var(--muted); }
 #ghost { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); pointer-events: none; z-index: 4; opacity: 0; transition: transform .11s cubic-bezier(.2,.9,.3,1), opacity .12s; display: grid; place-items: center; font-size: calc(var(--cell) * .64); font-weight: 700; line-height: 1; color: var(--accent); }
 #ghost.on { opacity: 1; }
 #ghost::before { content: ""; position: absolute; inset: 0; border: 3px solid var(--accent); border-radius: 5px; background: var(--tint); animation: breathe .8s ease-in-out infinite alternate; }
-#ghost.note::before { border-style: dashed; }
-#ghost span { opacity: .45; padding-top: .14em; } #ghost.note span { font-size: calc(var(--cell) * .4); }
+#ghost.note::before { border: 2px dashed var(--accent); background: none; }
+#ghost span { opacity: .45; padding-top: .14em; }
+#ghost.note span { position: absolute; padding: 0; opacity: 1; width: 40%; height: 40%; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: calc(var(--cell) * .3); left: calc(-2% + var(--col) * 32%); top: calc(-2% + var(--row) * 32%); line-height: 1; }
 
 /* Tray: each number is a stack that gets lower as you use it */
 .tray { display: grid; grid-template-columns: repeat(5, var(--tile-size)); gap: 8px 9px; justify-content: center; flex: none; }
@@ -192,7 +194,6 @@ small { font-size: 14px; color: var(--muted); }
 .slot small { position: absolute; right: 6px; bottom: 3px; font-size: 13px; font-weight: 600; line-height: 1; }
 .slot.sel .top { background: var(--accent); color: var(--on-accent); } .slot.sel small { color: inherit; }
 .slot.empty .stack { visibility: hidden; }
-.noting .top { font-size: calc(var(--tile-size) * .38); }
 .toggle::before { display: none; }
 .toggle .knob { position: absolute; left: 0; right: 0; top: 10px; height: var(--tile-size); border-radius: 50%; background: var(--card); border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--edge); display: grid; place-content: center; justify-items: center; font-size: 12px; font-weight: 700; line-height: 1; gap: 2px; transition: transform .08s, box-shadow .08s; }
 .toggle .knob svg { width: 20px; height: 20px; }
@@ -202,7 +203,8 @@ small { font-size: 14px; color: var(--muted); }
 .held { position: fixed; left: 0; top: 0; width: var(--tile-size); height: var(--tile-size); pointer-events: none; z-index: 50; will-change: transform; }
 .held > i { position: absolute; inset: 4px; border-radius: 14px; background: #000; filter: blur(7px); will-change: transform, opacity; }
 .held > div { position: absolute; inset: 0; border-radius: 11px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; padding-top: .13em; font-size: calc(var(--tile-size) * .58); font-weight: 800; line-height: 1; will-change: transform; }
-.held.note > div { font-size: calc(var(--tile-size) * .4); }
+.held.note > div { border-radius: 50%; background: var(--card); color: var(--ink); border: 3px dashed var(--ink); font-size: calc(var(--tile-size) * .4); box-shadow: none !important; }
+.held.note > i { border-radius: 50%; }
 .held.wrong > div { background: var(--bad) !important; color: #fff; }
 .held.wrong > div::after { content: ""; position: absolute; width: 84%; height: 6px; border-radius: 3px; background: currentColor; transform: rotate(-45deg); }
 
@@ -227,7 +229,7 @@ small { font-size: 14px; color: var(--muted); }
 @keyframes rise { from { transform: translateY(40%); opacity: 0; } }
 @keyframes drop { 0% { transform: translateY(-70px) scale(1.7); opacity: 0; } 55% { transform: scale(1); opacity: 1; } 72% { transform: translateY(-7px) scale(1.04); } 100% { transform: none; } }
 
-@media (max-width: 350px) { .picks { gap: 12px 4px; } .pick { width: 52px; height: 52px; } .stats dt { font-size: 13px; } .stats dd { font-size: 21px; } .tabbed { padding: 12px 16px; } .picks.wide .pick { width: 68px; height: 68px; } .pick .pic { width: 62px; height: 62px; } .table { gap: 9px 11px; } }
+@media (max-width: 350px) { .picks { gap: 12px 4px; } .pick { width: 52px; height: 52px; } .stats dt { font-size: 13px; } .stats dd { font-size: 21px; } .tabbed { padding: 12px 16px; } .stage { margin: 0 -16px; } .picks.wide .pick { width: 68px; height: 68px; } .pick .pic { width: 62px; height: 62px; } .table { gap: 9px 11px; } }
 @media (prefers-reduced-motion: reduce) {
   .cell .face, .board, #ghost::before, .sheet, #backdrop, .rbadge { animation: none !important; } .ripple { display: none; }
 }
@@ -239,3 +241,20 @@ small { font-size: 14px; color: var(--muted); }
 #play.entering .head, #play.entering .actions { animation: fade .5s .25s backwards; }
 @keyframes from-top { from { transform: translateY(-60px); opacity: 0; } }
 @keyframes from-below { from { transform: translateY(120px); opacity: 0; } }
+
+/* Notes mode: the tray turns dark, stacks of tiles become flat round chips, and the board gets a dashed edge */
+#game.still * { animation: none !important; }
+#game { z-index: 0; }
+.tray { position: relative; }
+.tray::before { content: ""; position: absolute; z-index: -1; left: 50%; width: min(100vw, 520px); transform: translateX(-50%); top: -10px; bottom: -60px; background: var(--ink); border-radius: 18px 18px 0 0; opacity: 0; transition: opacity .16s; }
+#noteLabel { position: absolute; left: 50%; top: -23px; transform: translate(-50%, 8px); opacity: 0; transition: .16s; background: var(--ink); color: var(--bg); font-weight: 700; font-size: 14px; line-height: 1; padding: 8px 16px 5px; border-radius: 14px; border: 2px dashed var(--bg); white-space: nowrap; pointer-events: none; z-index: 1; }
+.noting .tray::before { opacity: 1; } .noting #noteLabel { opacity: 1; transform: translate(-50%, 0); }
+.noting .slot:not(.toggle)::before { border-radius: 50%; top: 10px; bottom: 5px; background: none; box-shadow: none; border: 2px dashed var(--bg); opacity: .35; }
+.noting .stack { height: var(--tile-size); bottom: 5px; background: none; box-shadow: none; border-radius: 50%; }
+.noting .top { border-radius: 50%; background: none; color: var(--bg); border: 3px dashed var(--bg); box-shadow: none; font-size: calc(var(--tile-size) * .38); }
+.noting .slot small { display: none; }
+.noting .slot.sel .top { background: var(--bg); color: var(--ink); }
+.noting .toggle .knob { border-radius: 11px; background: var(--bg) !important; color: var(--ink) !important; border: 0; transform: none !important; box-shadow: 0 5px 0 var(--muted) !important; }
+.noting .board { outline: 3px dashed var(--ink); outline-offset: 3px; }
+.shake { animation: shake .36s; }
+@keyframes shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }

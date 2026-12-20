@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.Configuration;
+import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -37,6 +38,8 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setTextZoom(100);               // the board is sized to the screen, so text must match it
         s.setSupportZoom(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        setVolumeControlStream(AudioManager.STREAM_MUSIC);   // volume keys change the game, not the ringer
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams params) {
