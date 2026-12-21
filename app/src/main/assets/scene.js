@@ -319,7 +319,25 @@
     snow: function (g, R, mark) { fill(g, shadeOf(0.05)); for (var i = 0; i < 14; i++) mark(R() * 192, R() * 192, function (x, y) { g.fillStyle = shadeOf(-0.04); g.globalAlpha = 0.5; g.beginPath(); g.ellipse(x, y, 22, 7, 0, 0, TURN); g.fill(); g.globalAlpha = 1; }); dots(g, R, mark, 60, 1.2, '#ffffff', 0.9); },
     moon: function (g, R, mark) { fill(g, shadeOf(0)); for (var i = 0; i < 20; i++) { var r = 3 + R() * 11; mark(R() * 192, R() * 192, function (x, y) { g.fillStyle = shadeOf(-0.09); g.beginPath(); g.arc(x, y, r, 0, TURN); g.fill(); g.strokeStyle = shadeOf(0.07); g.lineWidth = 1.6; g.beginPath(); g.arc(x + 0.8, y + 0.8, r, 0.2, 2.9); g.stroke(); }); } dots(g, R, mark, 200, 1, shadeOf(-0.12), 1); },
     cloud: function (g, R, mark) { fill(g, shadeOf(-0.07)); for (var i = 0; i < 16; i++) mark(R() * 192, R() * 192, function (x, y) { g.fillStyle = shadeOf(0.1); g.globalAlpha = 0.85; [[0, 0, 12], [11, 3, 9], [-10, 3, 8], [4, -6, 8]].forEach(function (b) { g.beginPath(); g.arc(x + b[0], y + b[1], b[2], 0, TURN); g.fill(); }); g.globalAlpha = 1; }); },
-    lava: function (g, R, mark) { fill(g, shadeOf(-0.3)); dots(g, R, mark, 120, 2.6, shadeOf(-0.38), 1); g.shadowColor = paint('lit', 1); g.shadowBlur = 8; cracks(g, R, paint('lit', 1), 7); g.shadowBlur = 0; },
+    lava: function (g, R, mark) {                                // molten rock: hot swirls under the moving crust
+      var hot = g.createLinearGradient(0, 0, 192, 192); hot.addColorStop(0, '#ff7a1a'); hot.addColorStop(0.5, '#ffb22e'); hot.addColorStop(1, '#ff6512');
+      g.fillStyle = hot; g.fillRect(0, 0, 192, 192);
+      for (var i = 0; i < 26; i++) mark(R() * 192, R() * 192, function (x, y) {
+        var r = 8 + R() * 18, s = g.createRadialGradient(x, y, 0, x, y, r); s.addColorStop(0, i % 3 ? 'rgba(255,236,120,.85)' : 'rgba(220,60,10,.7)'); s.addColorStop(1, 'rgba(255,170,40,0)');
+        g.fillStyle = s; g.beginPath(); g.arc(x, y, r, 0, TURN); g.fill();
+      });
+    },
+    crust: function (g, R, mark) {                               // dark cooled plates with glowing seams, on a clear tile
+      for (var i = 0; i < 13; i++) {
+        var cx = R() * 192, cy = R() * 192, n = 7 + (R() * 3 | 0), r = 20 + R() * 16, pts = [];
+        for (var k = 0; k < n; k++) { var a = k / n * TURN + R() * 0.5, q = r * (0.7 + R() * 0.45); pts.push([Math.cos(a) * q, Math.sin(a) * q]); }
+        mark(cx, cy, function (x, y) {
+          g.beginPath(); pts.forEach(function (p, k) { if (k) g.lineTo(x + p[0], y + p[1]); else g.moveTo(x + p[0], y + p[1]); }); g.closePath();
+          g.fillStyle = col.dark ? '#1c0d08' : '#3a1a10'; g.fill(); g.lineWidth = 1.4; g.strokeStyle = 'rgba(255,140,40,.55)'; g.stroke();
+          g.beginPath(); g.arc(x - r * 0.25, y - r * 0.3, r * 0.3, 0, TURN); g.fillStyle = col.dark ? 'rgba(80,40,30,.5)' : 'rgba(110,55,35,.55)'; g.fill();
+        });
+      }
+    },
     zen: function (g, R) { fill(g, shadeOf(0.04)); g.strokeStyle = shadeOf(-0.07); g.lineWidth = 1.5; for (var y = 3; y < 192; y += 8) { g.beginPath(); for (var x = 0; x <= 192; x += 6) g.lineTo(x, y + Math.sin(x / 192 * TURN * 2) * 2); g.stroke(); } },
     checker: function (g) { for (var y = 0; y < 192; y += 24) for (var x = 0; x < 192; x += 24) { g.fillStyle = (x + y) / 24 % 2 ? shadeOf(0.06) : paint('a', col.dark ? 0.7 : 1.05); g.fillRect(x, y, 24, 24); } }
   };
@@ -338,9 +356,10 @@
     (TEX[kind] || TEX.grass)(g, R, mark);
     return (textures[key] = c);
   }
-  function lay(g, kind, t) {                                      // the current path, filled with a texture that lies on the ground
-    var p = g.createPattern(texture(kind), 'repeat');
-    if (p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0]));
+  function lay(g, kind, t, dx, dy) {                              // the current path, filled with a texture that lies on the ground
+    if (kind === 'lava') { lay(g, 'lavaHot', t, -t * 3, t * 1.5); lay(g, 'crust', t, t * 5, t * 2.5); return; }   // lava flows: two layers drifting apart
+    var p = g.createPattern(texture(kind === 'lavaHot' ? 'lava' : kind), 'repeat');
+    if (p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, (dx || 0) % 96, (dy || 0) % 96]));
     g.fillStyle = p; g.fill('evenodd');
   }
   function bandPath(g, from, to) {
@@ -351,6 +370,15 @@
   function drawGround(g, time) {
     var t = alive ? time / 1000 : 0, faint = 1 - (1 - cam.ground) * 0.55;  // in a game the texture is calmer, so the controls stay easy to read
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = shadeOf(here.ground === 'water' ? -0.06 : 0); g.fillRect(0, 0, W, H);
+    if (here.kind === 'sky') {                                    // the board floats: open sky, with clouds drifting far below
+      var sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, shadeOf(0.1)); sky.addColorStop(1, shadeOf(-0.12));
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      [[-SLAB - 420, 0.22, 2], [-SLAB - 240, 0.34, 4]].forEach(function (c) {
+        plane(g, 0, 0, c[0]); g.globalAlpha = c[1] * faint; g.beginPath(); g.rect(-4000, -4000, 8000, 8000); lay(g, 'cloud', t, t * c[2], t * c[2] * 0.4);
+      });
+      g.globalAlpha = 1;
+      return;
+    }
     plane(g, 0, 0, -SLAB); g.globalAlpha = faint; g.beginPath(); g.rect(-4000, -4000, 8000, 8000); lay(g, here.ground, t);
     here.zones.forEach(function (z) {
       plane(g, 0, 0, -SLAB); bandPath(g, z[0], z[1]); lay(g, z[2], t);
@@ -379,9 +407,10 @@
   }
   /* The ground only changes when the camera moves, so while it is still it is drawn once and reused. */
   var groundCanvas = null, groundKey = '', groundReady = false, shadeNode = null, shadeKey = '';
+  function flows() { return alive && here && (here.ground === 'lava' || here.kind === 'sky' || here.zones.some(function (z) { return z[2] === 'lava'; })); }
   function groundLayer(g, time) {
     if (g !== ctx) { drawGround(g, time); return; }               // small previews draw it directly
-    var key = [cam.x, cam.y, cam.k, cam.yaw, cam.tilt, cam.n, cam.s, cam.e, cam.ground, W, H, dpr, theme, col.accent, col.dark].join();
+    var key = [cam.x, cam.y, cam.k, cam.yaw, cam.tilt, cam.n, cam.s, cam.e, cam.ground, W, H, dpr, theme, col.accent, col.dark, flows() ? Math.floor(time / 110) : 0].join();
     if (key !== groundKey) { groundKey = key; groundReady = false; drawGround(g, time); return; }
     if (!groundReady) {
       groundCanvas = groundCanvas || document.createElement('canvas');
@@ -429,6 +458,23 @@
     props = out.concat(props.filter(function (p) { return p.loop; })); props.tidy = true;
     cam.n = keep.n; cam.s = keep.s; cam.e = keep.e;
   }
+  /* Under a board in the sky: a floating island of earth and rock, narrowing to a point. */
+  var ISLAND = [[1.03, 0, 'a'], [1.0, -12, 0.42], [0.8, -48, 0.36], [0.46, -92, 0.3], [0.12, -130, 0.26]];
+  function drawIsland(g) {
+    var h = geo.board / 2, n = 12, rings = ISLAND.map(function (l, i) {
+      var q = []; for (var k = 0; k < n; k++) { var a = k / n * TURN + Math.PI / 4, wob = i ? 1 + 0.09 * Math.sin(k * 2.7 + i * 1.3) : 1, r = h * Math.SQRT2 * l[0] * wob, sq = Math.pow(1 / Math.max(Math.abs(Math.cos(a)), Math.abs(Math.sin(a))) / Math.SQRT2, i ? 0.6 : 1);   // square at the top, rounder further down
+        q.push([Math.cos(a) * r * sq, Math.sin(a) * r * sq, -SLAB + l[1]]); }
+      return q;
+    });
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (var i = 0; i < rings.length - 1; i++) for (var k = 0; k < n; k++) {
+      var a = rings[i][k], b = rings[i][(k + 1) % n], c = rings[i + 1][(k + 1) % n], d = rings[i + 1][k], s = [a, b, c, d].map(function (v) { return point(v[0], v[1], v[2]); });
+      if ((s[1][0] - s[0][0]) * (s[3][1] - s[0][1]) - (s[1][1] - s[0][1]) * (s[3][0] - s[0][0]) < 0) continue;   // faces away
+      var mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2, l = Math.hypot(mx, my) || 1;
+      g.beginPath(); s.forEach(function (p, j) { if (j) g.lineTo(p[0], p[1]); else g.moveTo(p[0], p[1]); }); g.closePath();
+      g.fillStyle = paint(ISLAND[i][2], 0.86 - (mx / l) * 0.12 - (my / l) * 0.08); g.fill();
+    }
+  }
   function drawWorld(g, time, moving) {
     if (!here) return;
     tidy();
@@ -438,7 +484,8 @@
     drawRings(g, time);
     all.forEach(function (p) { if (p.flat) drawProp(g, p); });
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.dark ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.2)';
-    g.beginPath(); all.forEach(function (p) { castProp(g, p, -SLAB); }); if (showBoard) cast(g, boardCorners(), -SLAB); g.fill();   // one shape, so overlaps do not get darker
+    if (here.kind === 'sky') { if (showBoard) drawIsland(g); }
+    else { g.beginPath(); all.forEach(function (p) { castProp(g, p, -SLAB); }); if (showBoard) cast(g, boardCorners(), -SLAB); g.fill(); }   // one shape, so overlaps do not get darker
     all = all.filter(function (p) { return p.now && !p.flat; }).sort(function (a, b) { return a.deep - b.deep; });
     all.forEach(function (p) { if (!inFront(p.side)) drawProp(g, p); });
     if (showBoard) {

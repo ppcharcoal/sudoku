@@ -88,7 +88,6 @@
       return '<defs>' + grad(k, 'skin', '#b8f07e', '#63c547', '#3b9530') + '<clipPath id="' + k('h') + '"><path d="' + head + '"/></clipPath></defs>' +
         '<ellipse cx="50" cy="108" rx="34" ry="26" fill="' + url(k, 'skin') + '"/>' +
         '<circle cx="33" cy="42" r="13" fill="' + url(k, 'skin') + '"/><circle cx="67" cy="42" r="13" fill="' + url(k, 'skin') + '"/><path d="' + head + '" fill="' + url(k, 'skin') + '"/>' +
-        '<g clip-path="url(#' + k('h') + ')"><g class="throat" style="transform-origin:50px 84px"><ellipse cx="50" cy="86" rx="22" ry="12" fill="#eafad0"/></g></g>' +
         '<circle cx="33" cy="41" r="8.500" fill="#fff"/><circle cx="67" cy="41" r="8.500" fill="#fff"/>' + eye(33, 42, 1.15) + eye(67, 42, 1.15, -0.1) +
         blush(26, 62, 5) + blush(74, 62, 5) + '<path d="M34 64 Q50 76 66 64" fill="none" stroke="#2e6b22" stroke-width="2.600" stroke-linecap="round"/>' +
         '<circle cx="45" cy="56" r="1.200" fill="#2e6b22"/><circle cx="55" cy="56" r="1.200" fill="#2e6b22"/>';
@@ -157,8 +156,8 @@
       return '<defs>' + line(k, 'wood', '#c98e58', '#7d4f2a') + line(k, 'sand', '#ffe08a', '#e6a93a') + '<clipPath id="' + k('g') + '"><path d="M30 24 H70 C70 38 56 44 54 50 C56 56 70 62 70 76 H30 C30 62 44 56 46 50 C44 44 30 38 30 24Z"/></clipPath></defs>' +
         '<g class="flip" style="transform-origin:50px 50px">' +
         '<path d="M30 24 H70 C70 38 56 44 54 50 C56 56 70 62 70 76 H30 C30 62 44 56 46 50 C44 44 30 38 30 24Z" fill="#dff3ff" opacity=".5"/>' +
-        '<g clip-path="url(#' + k('g') + ')"><g class="sand-top" style="transform-origin:50px 50px"><rect x="28" y="30" width="44" height="20" fill="' + url(k, 'sand') + '"/></g>' +
-        '<g class="sand-low" style="transform-origin:50px 76px"><path d="M28 76 C34 62 44 58 50 57 C56 58 66 62 72 76Z" fill="' + url(k, 'sand') + '"/></g><rect class="stream" x="49" y="48" width="2" height="26" fill="#f0c25c"/></g>' +
+        '<g clip-path="url(#' + k('g') + ')"><g class="sand-top" style="transform-origin:50px 50px"><rect x="28" y="32" width="44" height="18" fill="' + url(k, 'sand') + '"/></g>' +
+        '<g class="sand-low" style="transform-origin:50px 76px"><rect x="28" y="58" width="44" height="18" fill="' + url(k, 'sand') + '"/></g><rect class="stream" x="49" y="48" width="2" height="26" fill="#f0c25c"/></g>' +
         '<path d="M33 28 C34 36 40 41 45 46" fill="none" stroke="#fff" stroke-width="2.400" stroke-linecap="round" opacity=".7"/>' +
         '<rect x="24" y="16" width="52" height="9" rx="4.500" fill="' + url(k, 'wood') + '"/><rect x="24" y="75" width="52" height="9" rx="4.500" fill="' + url(k, 'wood') + '"/>' +
         '<rect x="27" y="24" width="4" height="52" rx="2" fill="#8d5d33"/><rect x="69" y="24" width="4" height="52" rx="2" fill="#8d5d33"/></g>';
@@ -173,12 +172,15 @@
         '<g clip-path="url(#' + k('c') + ')"><g transform="rotate(28 50 50)"><rect class="sweep" x="-10" y="0" width="12" height="100" fill="#fff" opacity=".55"/></g></g></g>';
     },
     pencil: function (k) {
+      var heart = 'M36 62 C40 52 54 58 54 70 C54 80 36 88 36 88 C36 88 18 80 18 70 C18 58 32 52 36 62Z', t = 'dur="4s" repeatCount="indefinite"';
       return '<defs>' + line(k, 'wood', '#ffd95a', '#f2a81d', 0) + '</defs>' +
-        '<path class="draw" style="--len:150" d="M18 70 C18 58 32 52 36 62 C40 52 54 58 54 70 C54 80 36 88 36 88 C36 88 18 80 18 70Z" fill="none" stroke="var(--accent)" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<path d="' + heart + '" pathLength="100" stroke-dasharray="100" fill="none" stroke="var(--accent)" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round">' +
+        '<animate attributeName="stroke-dashoffset" values="100;0;0;0" keyTimes="0;.62;.9;1" ' + t + '/><animate attributeName="opacity" values="1;1;0;0" keyTimes="0;.86;.96;1" ' + t + '/></path>' +
         star(70, 76, 3.500, -0.4) + star(20, 28, 3, -1.200) +
-        '<g class="write"><g transform="rotate(40 64 42)"><rect x="57" y="8" width="14" height="44" rx="2" fill="' + url(k, 'wood') + '"/><rect x="57" y="8" width="4.500" height="44" fill="#fff" opacity=".25"/>' +
+        '<g><animateMotion path="' + heart + '" keyPoints="0;1;1" keyTimes="0;.62;1" calcMode="linear" ' + t + '/>' +
+        '<g transform="rotate(35)"><g transform="translate(-64 -66)"><rect x="57" y="8" width="14" height="44" rx="2" fill="' + url(k, 'wood') + '"/><rect x="57" y="8" width="4.500" height="44" fill="#fff" opacity=".25"/>' +
         '<rect x="57" y="4" width="14" height="9" rx="3" fill="#ff9db3"/><rect x="56" y="12" width="16" height="5" fill="#c3ccd6"/>' +
-        '<path d="M57 52 L64 66 L71 52Z" fill="#f3d2a2"/><path d="M61.600 61 L64 66 L66.400 61Z" fill="#3a3f4a"/></g></g>';
+        '<path d="M57 52 L64 66 L71 52Z" fill="#f3d2a2"/><path d="M61.600 61 L64 66 L66.400 61Z" fill="#3a3f4a"/></g></g></g>';
     }
   };
   var Art = root.Art || (typeof module !== 'undefined' && module.exports && require('./art.js'));

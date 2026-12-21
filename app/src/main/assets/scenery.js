@@ -35,13 +35,13 @@
     return { v: v, f: [[0, 1, 5, 4], [1, 2, 6, 5], [2, 3, 7, 6], [3, 0, 4, 7], [4, 5, 6, 7]], s: shade };
   }
   /* Windows on the four sides of a block. Each one goes on and off by itself. */
-  function windows(w, d, z0, z1, cols, rows, x, y) {
+  function windows(w, d, z0, z1, cols, rows, x, y, slit) {          // slit: narrow castle windows
     var a = w / 2 + 0.2, b = d / 2 + 0.2, sides = [];
     x = x || 0; y = y || 0;
     [[-a, b, a, b, 0, 1], [a, -b, -a, -b, 0, -1], [a, b, a, -b, 1, 0], [-a, -b, -a, b, -1, 0]].forEach(function (e) {
       var cells = [], c, r, h = (z1 - z0) / rows;
       for (c = 0; c < cols; c++) for (r = 0; r < rows; r++) {
-        var t0 = (c + 0.24) / cols, t1 = (c + 0.76) / cols, l = z0 + h * (r + 0.22), u = z0 + h * (r + 0.78);
+        var t0 = (c + (slit ? 0.43 : 0.24)) / cols, t1 = (c + (slit ? 0.57 : 0.76)) / cols, l = z0 + h * (r + (slit ? 0.1 : 0.22)), u = z0 + h * (r + (slit ? 0.9 : 0.78));
         var p0 = [x + e[0] + (e[2] - e[0]) * t0, y + e[1] + (e[3] - e[1]) * t0], p1 = [x + e[0] + (e[2] - e[0]) * t1, y + e[1] + (e[3] - e[1]) * t1];
         cells.push([[p0[0], p0[1], l], [p1[0], p1[1], l], [p1[0], p1[1], u], [p0[0], p0[1], u]]);
       }
@@ -163,7 +163,7 @@
     dish: function () { return { r: 14, h: 36, parts: [prism(ring(5, 8), 0, 16, 0.3, 0.46)].concat(all([beam([0, 0, 15], [3, 0, 21], 1.4, 0.4), { v: ring(12, 13).map(function (p) { return [4 + p[0] * 0.5, p[1], 24 + p[0] * 0.8]; }).concat([[1, 0, 19]]), f: [ring(12, 1).map(function (_, i) { return i; })].concat(ring(12, 1).map(function (_, i) { return [i, (i + 1) % 12, 12]; })), s: 0.92 }, beam([4, 0, 23], [-5, 0, 32], 0.6, 'a')], { spin: 0.35 })) }; },
     rover: function () { return { r: 13, h: 18, drive: 9, parts: [-8, 0, 8].map(function (x) { return block(5, 15, 0, 5, 0.2, x, 0); }).concat([block(23, 10, 5, 9, 0.92), block(8, 12, 10, 11, 'a', -6, 0), beam([8, 0, 9], [8, 0, 17], 0.7, 0.4), ball(2, 18, 'lit', 8, 0)]) }; },
     /* castle */
-    keep: function (a, n) { var h = [56, 42, 68][n % 3]; return { r: 17, h: h + 40, parts: [prism(ring(14, 14), 0, h, 0.94, 0.78), windows(17, 17, h * 0.4, h * 0.85, 1, 2), prism(ring(14, 16), h, h + 6, 1, 0.62), prism(ring(14, 15.5), h + 6, h + 30, 0.02, 'a'), beam([0, 0, h + 28], [0, 0, h + 42], 0.6, 0.2), mv({ v: [[0.6, 0, h + 41], [0.6, 0, h + 34], [12, 0, h + 37.5]], f: [[0, 1, 2]], s: 'a+', both: true }, { sway: 3 })] }; },
+    keep: function (a, n) { var h = [56, 42, 68][n % 3]; return { r: 17, h: h + 40, parts: [prism(ring(14, 14, Math.PI / 14), 0, h, 0.96, 0.78), windows(26.6, 26.6, h * 0.3, h * 0.8, 1, 2, 0, 0, 1), prism(ring(14, 16), h, h + 6, 1, 0.62), prism(ring(14, 15.5), h + 6, h + 30, 0.02, 'a'), beam([0, 0, h + 28], [0, 0, h + 42], 0.6, 0.2), mv({ v: [[0.6, 0, h + 41], [0.6, 0, h + 34], [12, 0, h + 37.5]], f: [[0, 1, 2]], s: 'a+', both: true }, { sway: 3 })] }; },
     wall: function () { var p = [block(50, 9, 0, 24, 0.72)]; [-21, -10.5, 0, 10.5, 21].forEach(function (x) { p.push(block(6, 9, 24, 30, 0.8, x, 0)); }); return { r: 25, h: 30, thin: true, parts: p }; },
     gate: function () { return { r: 25, h: 46, parts: [block(15, 17, 0, 40, 0.8, -16, 0), block(15, 17, 0, 40, 0.8, 16, 0), block(18, 11, 0, 31, 0.68), block(13, 0.8, 0, 20, 0.14, 0, 5.8), prism(ring(4, 11, 0.785), 40, 52, 0.02, 'a', -16, 0), prism(ring(4, 11, 0.785), 40, 52, 0.02, 'a', 16, 0)] }; },
     torch: function () { return { r: 6, h: 30, parts: [prism(ring(5, 1.6), 0, 20, 1.2, 0.3), mv(prism(ring(6, 3.6), 20, 32, 0.05, 'a'), { flick: 1, c: [0, 0, 20] }), mv(prism(ring(5, 2), 20, 27, 0.05, 'lit'), { flick: 1.5, c: [0, 0, 20] })] }; },

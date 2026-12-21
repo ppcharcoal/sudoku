@@ -1,16 +1,16 @@
 {
- "version": "2.8",
- "code": 10,
+ "version": "2.9",
+ "code": 11,
  "shell": 1,
- "size": 359079,
- "sha256": "b48d45d86957fdbaa08d6dba9b18105afdde449e8ae483576a1f8c9d6c72bd40",
- "signature": "QFYYSYxHJejy5vMMooZp3pFuzqt0Uv6Mi71iGE9/aB7uU6hohNdV4zbW+dOb717C5YZ3wpi9btorKWu55nUyFXzn+ZQoRhH68FHjA8vjDs366BWlDKBkqeghFWLAXRFhV4SWnIuSfBbMUuRcdxyb4D45Pe9JRMts/H6B1cwkJASE6NcHIk8kp1OtLklc6sMIHj8eA26XH7+5W0z//bKrmO25ursBAGtyGqmSz7v1bIhcQGtTSN2TNWs/vMuuZNK1spzStohLLeCi7rYKp3ii6hJSwHSIjWHtv8lenAZhdSJHwhZmuuZUlzS098YfVjXJSLNLQi3y1NHwl1Y+GYBczA==",
+ "size": 364611,
+ "sha256": "82ca02a91d44540c8ffaf0bbc59b8d9b8a01710bbad22aa3c2e2a928e87cbc54",
+ "signature": "dvqo8ZDBzAL+hyUyl0q/9/duZnYyhyv61BTCNjLY5dNJ+K0zoQX8+PL1+3vhRA5e3LlhTpfYEJHi1CAPnChFedvZ9sGLpyHC80hZXqduWMYvKJT4RSzDem7T2hFq47RLM1EMTaZoddJh/hCZgsTbqVGjI9UK1PkLwALcBf+XLpfQJLS6Uv+X7sLK4PGTNqgtjZkfoLoU8ly5gz1iLZ1S362tZKxpoVJ8U5D+QNgMUw9zvn40BRT05js91QtEDQ/VVZmgcH3AjLxSD8vGoai33Ichtrtf8UG0z+2rTjc0dgYS9Ns5s+wicqL0rCQrgcThuDsqHKy+lgGy6qJCEBpwbQ==",
  "notes": [
-  "Softer, clicky sounds for turning the view, starting a game and opening menus",
-  "The coin now takes your equipped color",
-  "Numbers on the tiles stay exactly the same while tiles bounce",
-  "Testing versions have a Tester mode that lends you every item until you restart the game",
-  "New, cuter animated pictures and redesigned frames",
-  "Places come alive with trains, animals, boats, birds and planes"
+  "Sunset and Marble look right on buttons, and Ocean and Neon move again",
+  "The Sky board floats on its own island above drifting clouds",
+  "Volcano lava now flows",
+  "Castle towers have arrow slits instead of modern windows",
+  "The pencil draws its heart, the hourglass flips smoothly, and the frog lost its white patch",
+  "Softer, clicky sounds, a coin in your color, steady tile numbers and a Tester mode"
  ]
 }
