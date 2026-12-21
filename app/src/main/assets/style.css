@@ -41,10 +41,10 @@ small { font-size: 14px; color: var(--muted); }
 .icon { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 50%; flex: none; }
 .icon:active { background: var(--line); }
 
-#tabs { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--bg); border-top: 2px solid var(--line); z-index: 5; }
+#tabs { position: fixed; left: 0; right: 0; bottom: 0; height: 64px; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--bg); border-top: 2px solid var(--line); z-index: 5; }
 #tabs button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 13px; font-weight: 600; color: var(--muted); position: relative; }
 #tabs [aria-current=page] { color: var(--accent); }
-#tabs .mark { position: absolute; left: 0; top: -2px; width: 33.333%; height: 4px; transform: translateX(calc(var(--tab, 0) * 100%)); transition: transform .34s cubic-bezier(.3,.75,.2,1); }
+#tabs .mark { position: absolute; left: 0; top: -2px; width: 25%; height: 4px; transform: translateX(calc(var(--tab, 0) * 100%)); transition: transform .34s cubic-bezier(.3,.75,.2,1); }
 #tabs .mark::before { content: ""; position: absolute; inset: 0 22%; background: var(--accent); border-radius: 0 0 3px 3px; }
 #tabs { transition: transform .26s cubic-bezier(.3,.9,.3,1); } #tabs.down { transform: translateY(110%); }
 #tabs button { transition: color .2s; } #tabs [aria-current=page] svg { animation: perk .3s cubic-bezier(.3,1.7,.5,1); }
@@ -311,3 +311,96 @@ small { font-size: 14px; color: var(--muted); }
 /* Updates */
 #updNotes { list-style: none; padding: 4px 0; } #updNotes li { padding: 12px 16px 10px; line-height: 1.3; } #updNotes li + li { border-top: 2px solid var(--line); }
 #updCheck { margin: 12px 0 10px; } #updCheck[disabled] { opacity: .6; } #channels { margin-top: 14px; } #updWhich { margin-top: 10px; } #updText:empty { display: none; }
+
+/* ---------- moving art: frames, avatars and special colors ---------- */
+.art .spin, .av .spin2, .av .orbit { animation: spin var(--t, 10s) linear infinite; }
+.art .spin { transform-origin: 50px 50px; }
+.av .spin2 { --t: 14s; } .av .orbit { --t: 5s; }
+.twinkle { transform-box: fill-box; transform-origin: center; animation: twinkle 2.600s ease-in-out infinite; }
+.sweep { animation: sweep 3.800s ease-in-out infinite; }
+.facet { opacity: 0; animation: facet 3.200s linear infinite; }
+.pulse { animation: pulse 1.900s ease-in-out infinite; }
+.flick { transform-box: fill-box; transform-origin: 50% 100%; animation: flick .45s ease-in-out infinite alternate; }
+.sway { transform-origin: 50px 94px; animation: sway 3.400s ease-in-out infinite; }
+.av-a { fill: var(--accent); } .av-i { fill: var(--ink); } .av-c { fill: var(--card); } .av-b { fill: var(--bg); }
+.av-line, .av-s { stroke: var(--ink); color: var(--ink); } .av .draw { stroke: var(--accent); }
+.av .blink { transform-box: fill-box; transform-origin: center; animation: blink 4.200s infinite; }
+.av .bob, .av .float { animation: bob 2.400s ease-in-out infinite; } .av .float { animation-duration: 3s; }
+.av .tick { animation: spin 12s steps(12) infinite; }
+.av .drift { animation: drift 3s linear infinite; }
+.av .flip { animation: flip 6s ease-in-out infinite; }
+.av .sand-top { animation: sand-top 6s linear infinite; } .av .sand-low { animation: sand-low 6s linear infinite; } .av .stream { animation: stream 6s linear infinite; }
+.av .coinspin { animation: coinspin 2.800s ease-in-out infinite; }
+.av .draw { stroke-dasharray: 80; animation: draw 3.200s ease-in-out infinite; }
+.av .write { animation: write 3.200s ease-in-out infinite; }
+.av .twitch { animation: twitch 3.600s ease-in-out infinite; }
+.av .tilt { animation: tilt 4s ease-in-out infinite; }
+.av .waddle { animation: waddle 1.400s ease-in-out infinite alternate; }
+.av .throat { animation: throat 1.600s ease-in-out infinite; }
+.av .scan { animation: scan 2.400s ease-in-out infinite; }
+.av .beacon { animation: pulse 1.200s ease-in-out infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes twinkle { 0%, 100% { transform: scale(.2); opacity: 0; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes sweep { 0% { transform: translateX(0); } 55%, 100% { transform: translateX(150px); } }
+@keyframes facet { 0%, 82%, 100% { opacity: 0; } 90% { opacity: .7; } }
+@keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+@keyframes flick { from { transform: scale(.82, .72); } to { transform: scale(1.05, 1.12); } }
+@keyframes sway { 0%, 100% { transform: rotate(-2deg); } 50% { transform: rotate(2deg); } }
+@keyframes blink { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.1); } }
+@keyframes bob { 0%, 100% { transform: translateY(1.500px); } 50% { transform: translateY(-1.500px); } }
+@keyframes drift { from { transform: translateY(-60px); } to { transform: translateY(0); } }
+@keyframes flip { 0%, 80% { transform: rotate(0); } 92%, 100% { transform: rotate(180deg); } }
+@keyframes sand-top { 0% { transform: scaleY(1); } 80%, 100% { transform: scaleY(.05); } }
+@keyframes sand-low { 0% { transform: scaleY(.05); } 80%, 100% { transform: scaleY(1); } }
+@keyframes stream { 0%, 78% { opacity: 1; } 80%, 100% { opacity: 0; } }
+@keyframes coinspin { 0%, 30% { transform: scaleX(1); } 45% { transform: scaleX(.06); } 60%, 100% { transform: scaleX(1); } }
+@keyframes draw { 0% { stroke-dashoffset: 80; } 60%, 85% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: -80; } }
+@keyframes write { 0% { transform: translate(-30px, 8px); } 60%, 85% { transform: translate(0, 0); } 100% { transform: translate(-30px, 8px); } }
+@keyframes twitch { 0%, 80%, 100% { transform: rotate(0); } 85% { transform: rotate(-12deg); } 90% { transform: rotate(6deg); } }
+@keyframes tilt { 0%, 100% { transform: rotate(-7deg); } 50% { transform: rotate(7deg); } }
+@keyframes waddle { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes throat { 0%, 100% { transform: scale(.7); } 50% { transform: scale(1.15); } }
+@keyframes scan { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+.pic > i.av-host { background: none; }
+.pic > i > svg.av { width: 100%; height: 100%; }
+
+/* Special colors: a texture or a moving sheen on everything painted in the accent */
+.fx-gold { --paint: linear-gradient(110deg, #c4911f 0%, #eec557 20%, #fff4c9 31%, #e8bb46 43%, #c8952a 62%, #f9db74 80%, #c4911f 100%); --paint-size: 260% 100%; --paint-time: 3.400s; }
+.fx-silver { --paint: linear-gradient(110deg, #a3acb6 0%, #d9dfe5 22%, #ffffff 32%, #c7ced6 46%, #a6afb9 64%, #e6eaee 82%, #a3acb6 100%); --paint-size: 260% 100%; --paint-time: 3.800s; }
+.fx-ember { --paint: linear-gradient(120deg, #9a2207, #d9400e 25%, #ff9f2e 45%, #e0430e 65%, #9a2207); --paint-size: 300% 300%; --paint-time: 4.500s; }
+.fx-aurora { --paint: linear-gradient(100deg, #0b7a63, #16a985 25%, #2f9fc8 45%, #6c57d8 65%, #16a985 85%, #0b7a63); --paint-size: 300% 100%; --paint-time: 7s; }
+.fx-prism { --paint: linear-gradient(100deg, #ff6b74, #ffb84a 17%, #ffe466 33%, #6be08a 50%, #62b0ff 67%, #a68bff 83%, #ff6b74); --paint-size: 300% 100%; --paint-time: 6s; }
+.fx-sunset { --paint: radial-gradient(circle at 74% 24%, #ffe28f 0 13%, transparent 14%), linear-gradient(170deg, #ff9f4a, #e8573f 50%, #9c2f78); --paint-size: 100% 100%; }
+.fx-marble { --paint: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.012 .035' numOctaves='4' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .32 0 0 0 0 .36 0 0 0 -2.600 1.700'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23m)'/%3E%3C/svg%3E"), linear-gradient(135deg, #f6f6f8, #cdced5); --paint-size: 160px 160px, 100% 100%; }
+.fx-ocean { --paint: repeating-linear-gradient(-28deg, rgba(255,255,255,.17) 0 5px, transparent 5px 15px), linear-gradient(180deg, #3fb2e6, #0b5e8c); --paint-size: 300% 300%, 100% 100%; --paint-time: 2.600s; }
+.fx-neon { --paint: linear-gradient(90deg, #ff3fd8, #8a3dff 50%, #ff3fd8); --paint-size: 200% 100%; --paint-time: 1.700s; }
+:root.fx :is(.btn.primary, .slot.sel .top, .held:not(.wrong):not(.note) > div, .cell.same .face, .rail i, .award.got .num, .rankline em, .segment [aria-pressed=true].paint), :root.fx #tabs .mark::before, .disc.fx {
+  background-image: var(--paint) !important; background-size: var(--paint-size, 100% 100%) !important; background-color: var(--accent) !important; }
+:where(:root.fx-anim) :where(.btn.primary, .slot.sel .top, .held > div, .cell.same .face, .rail i, .award.got .num, .rankline em), :where(.disc.fx-anim) { animation: paint-move var(--paint-time, 4s) ease-in-out infinite alternate; }
+:root.fx-anim #tabs .mark::before { animation: paint-move var(--paint-time, 4s) ease-in-out infinite alternate; }
+@keyframes paint-move { from { background-position: 0% 50%; } to { background-position: 100% 50%; } }
+:root.fx-neon .btn.primary, .disc.fx-neon { box-shadow: 0 5px 0 var(--accent-side), 0 0 16px rgba(255, 63, 216, .55); }
+
+@media (prefers-reduced-motion: reduce) { .art *, .av *, .disc, :root * { animation-play-state: paused !important; } }
+
+/* Coins and the shop */
+.logo { font-size: 34px; letter-spacing: -.04em; }
+.coins { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-variant-numeric: tabular-nums; margin-right: 6px; }
+.coins::before { content: ""; width: 15px; height: 15px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #ffeaa0, #f2c14e 45%, #c99520 75%); box-shadow: inset 0 0 0 1.500px #b07d16, 0 2px 0 #8a5a00; flex: none; }
+.coins.big { font-size: 20px; margin: 0; } .coins.big::before { width: 20px; height: 20px; }
+.segment.four { grid-template-columns: repeat(4, 1fr); margin: 14px 0 16px; } .segment.four button { font-size: 15px; }
+.shopgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.item { display: grid; justify-items: center; gap: 2px; padding: 12px 8px 10px; border-radius: 12px; background: var(--card); box-shadow: 0 5px 0 var(--edge), 3px 9px 8px var(--shade); margin-bottom: 5px; text-align: center; transition: transform .07s; }
+.item:active { transform: translateY(3px); }
+.item .show { width: 92px; height: 92px; display: grid; place-items: center; margin-bottom: 6px; }
+.item .show .pic { width: 92px; height: 92px; } .item .show .disc { width: 62px; height: 62px; }
+.item .show canvas { width: 100%; height: auto; aspect-ratio: 5 / 4; border-radius: 8px; }
+.item.wide { grid-column: span 2; } .item.wide .show { width: 100%; height: auto; }
+.item b { font-weight: 700; font-size: 16px; line-height: 1.2; } .item small { min-height: 1.3em; }
+.price { margin-top: 6px; font-weight: 800; font-size: 15px; } .price.owned { color: var(--muted); font-weight: 600; } .price.owned::before { display: none; }
+.item.short .price { color: var(--muted); }
+.itemshow { display: grid; place-items: center; min-height: 150px; } .itemshow .pic { width: 150px; height: 150px; } .itemshow .disc { width: 104px; height: 104px; }
+.itemshow canvas { width: 100%; max-width: 360px; height: auto; aspect-ratio: 5 / 4; border-radius: 12px; }
+.center { text-align: center; }
+#vignette { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(0,0,0,0) 30%, rgba(0,0,0,.16) 100%); }
+:root.dark #vignette { background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(0,0,0,0) 30%, rgba(0,0,0,.5) 100%); }

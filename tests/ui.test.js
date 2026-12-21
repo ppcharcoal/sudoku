@@ -138,7 +138,9 @@ const url = 'file://' + path.resolve(process.env.PAGE || path.join(__dirname, '.
     assert.strictEqual(s.game, null); assert.strictEqual(s.beaten[2], 1); assert.strictEqual(s.flawless[2], 0); assert.strictEqual(s.xp, 180);
     assert.strictEqual(s.history.length, 1); assert.strictEqual(s.history[0].m, 1);
     assert.strictEqual(s.history[0].p, Math.round(110 * Math.min(1.3, 1 + (1 - s.history[0].t / 840) * 0.6) * 0.92));
-    assert.deepStrictEqual(s.got.sort(), ['beat0', 'beat1', 'beat2', 'rank0']);
+    const quick = s.history[0].t < 480;
+    assert.deepStrictEqual(s.got.sort(), ['beat0', 'beat1', 'beat2'].concat(quick ? ['fastHard'] : [], ['rank0']));
+    assert.strictEqual(s.coins, 30 + 35, 'paid for earlier wins, and 35 for this Hard'); assert.match(await page.textContent('#rXp'), /\+35 coins/);
     assert.match(await page.textContent('#rUnlocks'), /ExpertDifficulty unlocked/); assert.match(await page.textContent('#rUnlocks'), /City, Oil rig, Factory/);
     assert(!/Elo is/.test(await page.textContent('#sheet-result')), 'no Elo explanation on the result');
     await page.tap('#rUnlocks [aria-label="Use Orange color"]'); assert.strictEqual((await state()).accent, 'orange');
@@ -153,12 +155,13 @@ const url = 'file://' + path.resolve(process.env.PAGE || path.join(__dirname, '.
     assert(await page.locator('#scene').isVisible()); assert.strictEqual(await page.locator('.in-left, .in-right, .out-left, .out-right').count(), 0);
     // Achievements and profile
     await page.tap('[data-tab=awards]'); await page.waitForTimeout(100); await noSideScroll(); await shot('awards');
-    assert.strictEqual(await page.locator('.award.got').count() - await page.locator('#rUnlocks .award.got').count(), 4);
+    assert.strictEqual(await page.locator('.award.got').count() - await page.locator('#rUnlocks .award.got').count(), quick ? 5 : 4);
+    assert.match(await page.textContent('#miniCoins'), /^65$/);
     await page.tap('[data-tab=profile]'); await page.fill('#name', 'Maja'); await page.press('#name', 'Enter');
     await page.setInputFiles('#photoInput', path.resolve(__dirname, '../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'));
     await page.waitForTimeout(400); await noSideScroll();
     s = await state(); assert.strictEqual(s.name, 'Maja'); assert.strictEqual(s.avatar, 'photo');
-    await page.tap('#accents .locked >> nth=0'); await page.waitForTimeout(250);
+    await page.tap('#accents .pick[aria-label="Purple, locked"]'); await page.waitForTimeout(250);
     assert.strictEqual((await state()).accent, 'orange'); assert.match(await page.textContent('#toast'), /to unlock/); await shot('profile'); await page.waitForTimeout(100);
     await page.tap('#frames .pick[aria-label=Bronze]'); assert.strictEqual((await state()).frame, 'rank0');
 
@@ -177,7 +180,28 @@ const url = 'file://' + path.resolve(process.env.PAGE || path.join(__dirname, '.
     await restart(() => ({ name: 'Maja', avatar: 2, theme: 'dark', xp: 4200, played: 5.2e7, beaten: [12, 20, 31, 9, 2], game: null,
       history: Array.from({ length: 25 }, (_, i) => ({ p: 90 + i, d: 2 + i % 2, t: 600 + i * 7, m: i % 4 })) }));
     s = await state();
-    assert.deepStrictEqual(s.got.filter(x => !/beat/.test(x)).sort(), ['clean2', 'rank0', 'rank1', 'rank2', 'total10', 'total50']);
+    assert.deepStrictEqual(s.got.filter(x => !/beat/.test(x)).sort(), ['clean2', 'coins1000', 'hours10', 'level10', 'rank0', 'rank1', 'rank2', 'total10', 'total50']);
+    assert.strictEqual(s.coins, 12 * 10 + 20 * 20 + 31 * 35 + 9 * 60 + 2 * 100, 'old wins are paid for');
+
+    // The shop: too little money, buying, using, and shop places in every difficulty.
+    await page.tap('[data-tab=shop]'); await page.waitForTimeout(450); await noSideScroll(); await shot('shop');
+    assert.strictEqual(await page.locator('#shopGrid .item').count(), 10);
+    const buy = async (kind, name) => {
+      await page.evaluate(k => { [...document.querySelectorAll('#shopKinds button')].find(b => b.textContent === k).click(); }, kind); await page.waitForTimeout(150);
+      await page.tap(`#shopGrid .item[aria-label^="${name},"]`); await page.waitForTimeout(350);
+      const before = (await state()).coins, go = await page.textContent('#itemGo');
+      await page.tap('#itemGo'); await page.waitForTimeout(150); assert.strictEqual(await page.textContent('#itemGo'), 'Use it');
+      await page.tap('#itemGo'); await page.waitForTimeout(150); assert.strictEqual(await page.textContent('#itemGo'), 'In use');
+      const after = await state(); assert.strictEqual(after.coins, before - +go.match(/\d+/)[0]); await page.evaluate(() => onBack()); await page.waitForTimeout(250); return after;
+    };
+    s = await buy('Colors', 'Neon'); assert.strictEqual(s.accent, 'neon'); assert(await page.evaluate(() => document.documentElement.classList.contains('fx-neon')));
+    s = await buy('Frames', 'Comet'); assert.strictEqual(s.frame, 'comet');
+    s = await buy('Pictures', 'Fox'); assert.strictEqual(s.avatar, 'fox');
+    await page.evaluate(() => { [...document.querySelectorAll('#shopKinds button')].find(b => b.textContent === 'Places').click(); }); await page.waitForTimeout(700); await shot('shop-places');
+    s = await buy('Places', 'Beach'); assert.strictEqual(s.place, '5/0'); assert.deepStrictEqual(s.owned, ['neon', 'comet', 'fox', '5/0']);
+    await page.tap('#shopGrid .item[aria-label^="Carnival,"]'); await page.waitForTimeout(300); assert(await page.isDisabled('#itemGo')); assert.match(await page.textContent('#itemGo'), /more coins/); await shot('item-short');
+    await page.evaluate(() => onBack()); await page.waitForTimeout(250);
+    await page.tap('[data-tab=play]'); await page.waitForTimeout(600); assert.strictEqual(await page.evaluate(() => Scene.look().place), 'Beach'); await shot('beach-menu');
     await shot('v1-play'); await page.tap('[data-tab=profile]'); await page.tap('#frames .pick[aria-label=Gold]'); await page.tap('#accents .pick[aria-label=Blue]');
     await page.waitForTimeout(1000); await page.evaluate(() => { document.querySelector('#profile').scrollTop = 0; }); await shot('profile-dark');
     await page.evaluate(() => { document.querySelector('#profile').scrollTop = 9999; }); await page.waitForTimeout(100); await shot('custom-dark');

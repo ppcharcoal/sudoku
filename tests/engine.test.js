@@ -30,20 +30,28 @@ assert.strictEqual(E.elo(Array(30).fill({ p: 10 })), 250, 'only the last 25 coun
 assert.deepStrictEqual(E.levelOf(0), { level: 1, into: 0, need: 100 });
 assert.deepStrictEqual(E.levelOf(260), { level: 3, into: 10, need: 200 });
 
-// 5 difficulties + 5 flawless + 3 totals + 5 ranks, and every reward is unlocked by exactly one of them
-assert.strictEqual(E.ACHS.length, 18);
-assert.deepStrictEqual(E.ACHS.map(a => a.accent).filter(Boolean).sort(), E.ACCENTS.slice(1).map(a => a.id).sort());
-assert.deepStrictEqual(E.ACHS.map(a => a.frame).filter(Boolean).sort(), E.FRAMES.slice(1).map(a => a.id).sort());
-const ids = s => E.earned(s).map(a => a.id);
-assert.deepStrictEqual(ids({ beaten: [0, 0, 0, 0, 0], flawless: [0, 0, 0, 0, 0], best: 0 }), []);
-assert.deepStrictEqual(ids({ beaten: [0, 0, 1, 0, 0], flawless: [0, 0, 1, 0, 0], best: 0 }), ['beat2', 'clean2', 'rank0']);
-assert.strictEqual(ids({ beaten: [20, 20, 20, 20, 20], flawless: [1, 1, 1, 1, 1], best: 4 }).length, 18);
-assert(!ids({ beaten: [49, 0, 0, 0, 0], flawless: [0, 0, 0, 0, 0], best: 1 }).includes('total50'));
-const open = b => [0, 1, 2, 3, 4].filter(i => E.unlocked(b, i));
-assert.deepStrictEqual(open([0, 0, 0, 0, 0]), [0]);
-assert.deepStrictEqual(open([1, 0, 0, 0, 0]), [0, 1]);
-assert.deepStrictEqual(open([3, 1, 1, 0, 0]), [0, 1, 2, 3]);
-assert.deepStrictEqual(open([0, 0, 1, 0, 0]), [0, 1, 2, 3], 'older saves keep what they already beat');
+// Every reward has exactly one way to get it: free, one achievement, or the shop. Shop things are never achievement prizes.
+assert.strictEqual(E.ACHS.length, 28);
+for (const [kind, list] of [['accent', E.ACCENTS], ['frame', E.FRAMES], ['avatar', E.AVATARS]]) {
+  const prizes = E.ACHS.map(a => a[kind]).filter(Boolean);
+  assert.strictEqual(new Set(prizes).size, prizes.length, kind + ' prizes are unique');
+  for (const p of prizes) assert(list.some(x => x.id === p && !x.price), kind + ' ' + p + ' is a prize, not for sale');
+  for (const x of list.slice(kind === 'avatar' ? 0 : 1)) assert(x.price ? !prizes.includes(x.id) : prizes.includes(x.id), kind + ' ' + x.id);
+  assert.strictEqual(new Set(list.map(x => x.id)).size, list.length);
+}
+const shop = k => k.filter(x => x.price).length;
+assert.deepStrictEqual([shop(E.ACCENTS), shop(E.AVATARS), shop(E.FRAMES), E.PLACE_ITEMS.length], [10, 10, 10, 5]);
+for (const list of [E.ACCENTS, E.FRAMES, E.AVATARS]) {     // moving things cost more than plain ones of the same kind
+  const plain = list.filter(x => x.price && !x.anim && !x.fx).map(x => x.price), fancy = list.filter(x => x.price && (x.anim || x.fx)).map(x => x.price);
+  if (plain.length) assert(Math.min(...fancy) > Math.max(...plain));
+}
+assert.deepStrictEqual(E.COINS.map((_, d) => E.coinsFor(d, 1)), [10, 20, 35, 60, 100]); assert.strictEqual(E.coinsFor(4, 0), 150);
+const ids = s => E.earned(s).map(a => a.id), fresh = { beaten: [0, 0, 0, 0, 0], flawless: [0, 0, 0, 0, 0], best: 0 };
+assert.deepStrictEqual(ids(fresh), []);
+assert.deepStrictEqual(ids({ ...fresh, beaten: [0, 0, 1, 0, 0], flawless: [0, 0, 1, 0, 0] }), ['beat2', 'clean2', 'rank0']);
+assert(!ids({ ...fresh, beaten: [49, 0, 0, 0, 0], best: 1 }).includes('total50'));
+assert.deepStrictEqual(ids({ ...fresh, fastest: [0, 0, 470, 0, 1300], bestStreak: 5, xp: 99999, played: 3.6e7, notes: 300, earned: 1000, owned: Array(10).fill('x') }).sort(),
+  ['coins1000', 'collector', 'fastHard', 'hours10', 'level10', 'level25', 'notes300', 'streak5']);
 // Accents stay readable as text on tiles and under a number, in both themes
 const lum = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((s, c, i) => s + c * [.2126, .7152, .0722][i], 0);
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + .05) / (y + .05); };

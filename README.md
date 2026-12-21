@@ -1,12 +1,14 @@
-# Sudoku for Android
+# S!
+
+A sudoku game for Android.
 
 Drag numbers onto the board, earn Elo and climb five ranks. Works offline and runs on Android 7 and newer. It only goes online when you check for updates.
 
 **Release: [download sudoku.apk](https://github.com/ppcharcoal/sudoku/raw/main/sudoku.apk)**. Open it on your phone and allow installs from your browser when Android asks.
 
-![Games, notes mode, turning the menu, dark theme](docs/screens.png)
+![Menu, shop, buying, profile, achievements](docs/screens.png)
 
-![Nine of the fifteen places, in light and dark](docs/places.png)
+![Twelve of the twenty places](docs/places.png)
 
 ## Playing
 
@@ -19,7 +21,7 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline and ru
 - Sound can be turned off in the Profile tab.
 - The back arrow pauses the game. Continue it from the menu at any time, even after closing the app. The clock only runs while the board is open.
 
-- Beating a difficulty for the first time unlocks its three backgrounds. Choose one in the Profile tab to use it in every game, or leave it on Random.
+- Beating a difficulty for the first time unlocks its three backgrounds. Choose one, or a place from the shop, in the Profile tab to use it in every game, or leave it on Random.
 
 ## Updates
 
@@ -58,14 +60,28 @@ Easy games alone stop at Silver, Medium at Gold and Hard at Platinum. Diamond ta
 
 ## Achievements
 
-Each of the 18 achievements unlocks an accent color or a profile picture frame. Choose them in the Profile tab.
+Each of the 28 achievements unlocks a color, a profile picture frame or an animated profile picture. The hard ones give textured or animated rewards.
 
 | Achievement | Reward |
 |---|---|
-| Beat Easy, Medium, Hard, Expert, Master | Green, Blue, Orange, Purple, Red |
-| Beat 10, 50, 100 puzzles | Teal, Pink, Yellow |
-| Beat Easy, Medium, Hard, Expert, Master without mistakes | Circle, Triangle, Square, Pentagon, Star frame |
-| Reach each rank (Bronze needs one win) | Frame in that rank's metal |
+| Beat Easy, Medium, Hard, Expert, Master | Green, Blue, Orange, Purple colors; animated Ember color |
+| Beat 10, 50, 100, 250 puzzles | Teal; animated Silver, Gold and Prism colors |
+| Beat each difficulty without mistakes | Circle, Triangle, Square frames; shining Pentagon and Star frames |
+| Reach each rank | A frame in that rank's metal; Diamond is an animated cut gem |
+| Quick Hard, Quick Master | Stopwatch and Rocket pictures |
+| 5 wins in a row without mistakes | Animated Aurora color |
+| Level 10, Level 25 | Cat picture, Laurel frame |
+| 10 hours, 300 notes, 1,000 coins earned | Hourglass, Pencil and Coin pictures |
+| Buy 10 things in the shop | Halo frame |
+
+## Shop
+
+Every win earns coins: 10, 20, 35, 60 or 100 from Easy to Master, and half as much again with no mistakes. Wins from before the shop existed are paid for once. The shop sells things that are never achievement prizes:
+
+- 10 colors: six plain ones, and Sunset, Marble, Ocean and Neon with textures or movement
+- 10 animated pictures, from a fox to a planet
+- 10 frames: five plain ones, and Waves, Orbit, Neon ring, Flames and Comet, which move
+- 5 places: Beach, Volcano, Winter town, Zen garden and Carnival, for any difficulty
 
 ## Building
 

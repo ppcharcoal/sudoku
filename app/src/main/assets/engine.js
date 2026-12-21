@@ -197,21 +197,59 @@
     return { level: l, into: xp, need: need(l) };
   }
 
-  /* ---------- achievements ----------
-     stats: { beaten: [5 counts], flawless: [5 counts], best: highest rank index reached }.
-     Each one unlocks an accent color or a profile picture frame. */
+  /* ---------- things to wear ----------
+     Each one is free, unlocked by an achievement, or bought in the shop (it has a price).
+     fx: a texture or moving sheen instead of a flat color. anim: it moves. */
   var ACCENTS = [
     { id: 'mono',   name: 'Mono',   light: '#1d1d1d', dark: '#f4f4f4' },
     { id: 'green',  name: 'Green',  light: '#1b8547', dark: '#5fd48c' },
     { id: 'blue',   name: 'Blue',   light: '#1f62cc', dark: '#78acff' },
     { id: 'orange', name: 'Orange', light: '#c84e08', dark: '#ff9d55' },
     { id: 'purple', name: 'Purple', light: '#7840c2', dark: '#be96ff' },
-    { id: 'red',    name: 'Red',    light: '#cf2832', dark: '#ff7474' },
+    { id: 'ember',  name: 'Ember',  light: '#c2380c', dark: '#ff8a4c', fx: 'ember', anim: true },
     { id: 'teal',   name: 'Teal',   light: '#0b7c84', dark: '#52d3d8' },
-    { id: 'pink',   name: 'Pink',   light: '#c72c78', dark: '#ff8ac2' },
-    { id: 'yellow', name: 'Yellow', light: '#8f6600', dark: '#f7ca45' }
+    { id: 'silver', name: 'Silver', light: '#5d6670', dark: '#c9d1db', fx: 'silver', anim: true, on: '#16181c' },
+    { id: 'gold',   name: 'Gold',   light: '#8f6300', dark: '#f2c14e', fx: 'gold', anim: true, on: '#2b1d00' },
+    { id: 'aurora', name: 'Aurora', light: '#0f7f66', dark: '#5fe0b5', fx: 'aurora', anim: true },
+    { id: 'prism',  name: 'Prism',  light: '#7a3fc4', dark: '#c49bff', fx: 'prism', anim: true, on: '#141414' },
+    { id: 'red',    name: 'Red',    light: '#cf2832', dark: '#ff7474', price: 120 },
+    { id: 'pink',   name: 'Pink',   light: '#c72c78', dark: '#ff8ac2', price: 120 },
+    { id: 'yellow', name: 'Yellow', light: '#8f6600', dark: '#f7ca45', price: 140 },
+    { id: 'sky',    name: 'Sky',    light: '#0a6aa1', dark: '#6cc6ff', price: 140 },
+    { id: 'olive',  name: 'Olive',  light: '#5a7311', dark: '#b9d65a', price: 160 },
+    { id: 'coral',  name: 'Coral',  light: '#bf3b2b', dark: '#ff9583', price: 160 },
+    { id: 'sunset', name: 'Sunset', light: '#c2410c', dark: '#ff9466', fx: 'sunset', price: 350 },
+    { id: 'marble', name: 'Marble', light: '#55555e', dark: '#d8d8e0', fx: 'marble', on: '#16181c', price: 400 },
+    { id: 'ocean',  name: 'Ocean',  light: '#0b6a99', dark: '#5cc3f0', fx: 'ocean', anim: true, price: 450 },
+    { id: 'neon',   name: 'Neon',   light: '#b5179e', dark: '#ff5ce1', fx: 'neon', anim: true, price: 500 }
   ];
   var FRAMES = [{ id: 'none', name: 'No frame' }];
+  ['Circle', 'Triangle', 'Square', 'Pentagon', 'Star'].forEach(function (n, i) { FRAMES.push({ id: 'line' + i, name: n, anim: i > 2 }); });
+  RANKS.forEach(function (r, i) { FRAMES.push({ id: 'rank' + i, name: i === 4 ? 'Diamond gem' : r.name, anim: i > 2 }); });
+  FRAMES.push({ id: 'laurel', name: 'Laurel', anim: true }, { id: 'halo', name: 'Halo', anim: true },
+    { id: 'dots', name: 'Dots', price: 150 }, { id: 'stripes', name: 'Candy', price: 170 }, { id: 'petals', name: 'Petals', price: 200 },
+    { id: 'hex', name: 'Honeycomb', price: 230 }, { id: 'bolt', name: 'Spikes', price: 260 }, { id: 'waves', name: 'Waves', anim: true, price: 450 },
+    { id: 'orbit', name: 'Orbit', anim: true, price: 500 }, { id: 'neon', name: 'Neon ring', anim: true, price: 550 },
+    { id: 'flames', name: 'Flames', anim: true, price: 650 }, { id: 'comet', name: 'Comet', anim: true, price: 700 });
+  var AVATARS = [
+    { id: 'stopwatch', name: 'Stopwatch' }, { id: 'rocket', name: 'Rocket' }, { id: 'cat', name: 'Cat' },
+    { id: 'hourglass', name: 'Hourglass' }, { id: 'coin', name: 'Coin' }, { id: 'pencil', name: 'Pencil' },
+    { id: 'fox', name: 'Fox', price: 200 }, { id: 'owl', name: 'Owl', price: 220 }, { id: 'penguin', name: 'Penguin', price: 240 },
+    { id: 'ghost', name: 'Ghost', price: 260 }, { id: 'frog', name: 'Frog', price: 280 }, { id: 'bunny', name: 'Bunny', price: 300 },
+    { id: 'robot', name: 'Robot', price: 340 }, { id: 'alien', name: 'Alien', price: 360 }, { id: 'sun', name: 'Sun', price: 380 },
+    { id: 'planet', name: 'Planet', price: 450 }
+  ];
+  AVATARS.forEach(function (a) { a.anim = true; });
+  var PLACE_ITEMS = [
+    { id: '5/0', name: 'Beach', price: 800 }, { id: '5/1', name: 'Volcano', price: 1000 }, { id: '5/2', name: 'Winter town', price: 900 },
+    { id: '5/3', name: 'Zen garden', price: 1100 }, { id: '5/4', name: 'Carnival', price: 1400 }
+  ];
+  /* Coins for a win: more for harder puzzles, half again with no mistakes. */
+  var COINS = [10, 20, 35, 60, 100];
+  function coinsFor(d, mistakes) { return Math.round(COINS[d] * (mistakes ? 1 : 1.5)); }
+
+  /* ---------- achievements ----------
+     stats: the saved game state: beaten, flawless, best rank, xp, played, fastest, bestStreak, notes, earned, owned. */
   var ACHS = [];
   function total(s) { return s.beaten.reduce(function (a, b) { return a + b; }, 0); }
   DIFFS.forEach(function (d, i) {
@@ -219,25 +257,36 @@
       accent: ACCENTS[i + 1].id, art: ['shape', i], now: function (s) { return s.beaten[i]; }, goal: 1 });
   });
   DIFFS.forEach(function (d, i) {
-    FRAMES.push({ id: 'line' + i, name: ['Circle', 'Triangle', 'Square', 'Pentagon', 'Star'][i] });
     ACHS.push({ id: 'clean' + i, group: 'No mistakes', name: 'Flawless ' + d.name, how: 'Beat ' + d.name + ' with no mistakes',
       frame: 'line' + i, art: ['clean', i], now: function (s) { return s.flawless[i]; }, goal: 1 });
   });
-  [10, 50, 100].forEach(function (n, i) {
-    ACHS.push({ id: 'total' + n, group: 'Puzzles beaten', name: n + ' puzzles', how: 'Beat ' + n + ' puzzles',
-      accent: ACCENTS[i + 6].id, art: ['count', n], now: total, goal: n });
+  [[10, 'teal'], [50, 'silver'], [100, 'gold'], [250, 'prism']].forEach(function (t) {
+    ACHS.push({ id: 'total' + t[0], group: 'Puzzles beaten', name: t[0] + ' puzzles', how: 'Beat ' + t[0] + ' puzzles',
+      accent: t[1], art: ['count', t[0]], now: total, goal: t[0] });
   });
   RANKS.forEach(function (r, i) {
-    FRAMES.push({ id: 'rank' + i, name: r.name });
     ACHS.push({ id: 'rank' + i, group: 'Ranks', name: r.name, how: i ? 'Reach ' + r.name : 'Beat your first puzzle',
       frame: 'rank' + i, art: ['badge', i], now: function (s) { return total(s) && s.best >= i ? 1 : 0; }, goal: 1 });
   });
+  function fast(d, secs) { return function (s) { var t = (s.fastest || [])[d]; return t && t < secs ? 1 : 0; }; }
+  function level(s) { return levelOf(s.xp || 0).level; }
+  ACHS.push(
+    { id: 'fastHard', group: 'Skill', name: 'Quick Hard', how: 'Beat Hard in under 8 minutes', avatar: 'stopwatch', art: ['count', '8m'], now: fast(2, 480), goal: 1 },
+    { id: 'fastMaster', group: 'Skill', name: 'Quick Master', how: 'Beat Master in under 20 minutes', avatar: 'rocket', art: ['count', '20m'], now: fast(4, 1200), goal: 1 },
+    { id: 'streak5', group: 'Skill', name: 'Clean streak', how: 'Win 5 games in a row without mistakes', accent: 'aurora', art: ['count', '5×'], now: function (s) { return s.bestStreak || 0; }, goal: 5 },
+    { id: 'level10', group: 'Milestones', name: 'Level 10', how: 'Reach level 10', avatar: 'cat', art: ['count', 'L10'], now: level, goal: 10 },
+    { id: 'level25', group: 'Milestones', name: 'Level 25', how: 'Reach level 25', frame: 'laurel', art: ['count', 'L25'], now: level, goal: 25 },
+    { id: 'hours10', group: 'Milestones', name: '10 hours', how: 'Play for 10 hours', avatar: 'hourglass', art: ['count', '10h'], now: function (s) { return Math.floor((s.played || 0) / 3.6e6); }, goal: 10 },
+    { id: 'notes300', group: 'Milestones', name: 'Note keeper', how: 'Write 300 notes', avatar: 'pencil', art: ['count', '300'], now: function (s) { return s.notes || 0; }, goal: 300 },
+    { id: 'coins1000', group: 'Milestones', name: 'Saver', how: 'Earn 1,000 coins', avatar: 'coin', art: ['count', '1k'], now: function (s) { return s.earned || 0; }, goal: 1000 },
+    { id: 'collector', group: 'Milestones', name: 'Collector', how: 'Buy 10 things in the shop', frame: 'halo', art: ['count', '10'], now: function (s) { return (s.owned || []).length; }, goal: 10 }
+  );
   /* A difficulty opens once the one before it has been beaten. Beating a harder one keeps the easier ones open. */
   function unlocked(beaten, i) { return i === 0 || beaten.slice(i - 1).some(function (n) { return n > 0; }); }
   function earned(s) { return ACHS.filter(function (a) { return a.now(s) >= a.goal; }); }
 
   var api = {
-    ACCENTS: ACCENTS, FRAMES: FRAMES, ACHS: ACHS, earned: earned, total: total, unlocked: unlocked,
+    ACCENTS: ACCENTS, FRAMES: FRAMES, AVATARS: AVATARS, PLACE_ITEMS: PLACE_ITEMS, COINS: COINS, coinsFor: coinsFor, ACHS: ACHS, earned: earned, total: total, unlocked: unlocked,
     DIFFS: DIFFS, RANKS: RANKS, WINDOW: WINDOW, ROW: ROW, COL: COL, BOX: BOX, PEERS: PEERS, UNITS: UNITS,
     generate: generate, countSolutions: countSolutions, grade: grade,
     score: score, elo: elo, rankOf: rankOf, levelOf: levelOf

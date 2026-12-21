@@ -29,6 +29,20 @@
   if (S.game && !(S.game.grid && S.game.grid.length === 81 && S.game.solution && S.game.solution.length === 81)) S.game = null;
   function save() { store('state', JSON.stringify(S)); }
 
+  /* ---------- things to wear and the shop ---------- */
+  var KINDS = { accent: E.ACCENTS, frame: E.FRAMES, avatar: E.AVATARS, place: E.PLACE_ITEMS };
+  function item(kind, id) { return KINDS[kind].filter(function (x) { return x.id === id; })[0]; }
+  function prize(kind, id) { return E.ACHS.filter(function (a) { return a[kind] === id; })[0]; }
+  /* May this be used? Free things, achievements earned, and things bought. */
+  function owns(kind, id) {
+    if (kind === 'place') { var d = +String(id)[0]; return id === 'random' || (d < 5 ? S.beaten[d] > 0 : S.owned.indexOf(id) >= 0); }
+    if (kind === 'avatar' && (typeof id === 'number' || id === 'photo')) return true;
+    var x = item(kind, id); if (!x) return false;
+    if (x.price) return S.owned.indexOf(id) >= 0;
+    var a = prize(kind, id); return !a || S.got.indexOf(a.id) >= 0;
+  }
+  function tagOf(x) { return x.anim ? 'Animated' : x.fx ? 'Textured' : ''; }
+
   /* Adds any newly earned achievements and returns them. */
   function award() {
     S.best = Math.max(S.best, E.rankOf(E.elo(S.history)));
@@ -42,6 +56,18 @@
     S.history.forEach(function (h) { if (!h.m) S.flawless[h.d]++; });
     award(); save();
   }
+  if (S.coins == null) {        // save from before the shop: pay for past wins, and work out what the history shows
+    S.coins = S.earned = S.beaten.reduce(function (t, n, i) { return t + n * E.COINS[i]; }, 0);
+    S.owned = []; S.notes = 0; S.fastest = [0, 0, 0, 0, 0]; S.streak = S.bestStreak = 0;
+    S.history.forEach(function (h) {
+      if (!S.fastest[h.d] || h.t < S.fastest[h.d]) S.fastest[h.d] = h.t;
+      S.streak = h.m ? 0 : S.streak + 1; S.bestStreak = Math.max(S.bestStreak, S.streak);
+    });
+    var moved = { yellow: 'gold', pink: 'silver', red: 'ember' };   // these were prizes before and are now in the shop
+    if (moved[S.accent]) S.accent = moved[S.accent];
+    award(); save();
+  }
+  ['accent', 'frame', 'avatar'].forEach(function (k) { if (!owns(k, S[k])) S[k] = k === 'accent' ? 'mono' : k === 'frame' ? 'none' : 0; });
 
   /* ---------- formatting ---------- */
   function clock(ms) {
@@ -71,7 +97,10 @@
     document.documentElement.classList.toggle('dark', d);
     st.setProperty('--accent', hex);
     st.setProperty('--accent-side', sideOf(hex));
-    st.setProperty('--on-accent', d ? '#141414' : '#ffffff');
+    var a = find(E.ACCENTS, S.accent), cl = document.documentElement.classList;
+    st.setProperty('--on-accent', d ? '#141414' : a.on || '#ffffff');
+    Array.prototype.slice.call(cl).forEach(function (c) { if (/^fx/.test(c)) cl.remove(c); });
+    if (a.fx) { cl.add('fx'); cl.add('fx-' + a.fx); if (a.anim) cl.add('fx-anim'); }
     st.setProperty('--tint', 'rgba(' + rgb + ',' + (d ? 0.2 : S.accent === 'mono' ? 0.13 : 0.2) + ')');
     var css = getComputedStyle(document.documentElement), v = function (n) { return css.getPropertyValue('--' + n).trim(); };
     Scene.colors({ ink: v('ink'), accent: hex, slab: v('slab'), slabSide: v('slab-side'), hole: v('hole'), wall: d ? '#060606' : '#8f8f8f',
@@ -85,15 +114,17 @@
     var i = node.appendChild(el('i'));
     if (which === 'photo' && photo) i.style.backgroundImage = 'url("' + photo + '")';
     else if (which >= 1 && which <= 5) i.innerHTML = A.shape(which - 1);
+    else if (typeof which === 'string' && which !== 'photo') { i.className = 'av-host'; i.innerHTML = A.avatar(which); }
     else i.appendChild(el('span', '', (Array.from(S.name.trim())[0] || 'P').toUpperCase())).style.paddingTop = '.14em';
   }
 
   /* ---------- backgrounds ---------- */
   function hasPlaces(d) { return S.beaten[d] > 0; }                       // beating a difficulty opens its three places
+  function placeOpen(id) { return owns('place', id); }
   /* Where a game of this difficulty is played: the chosen place, or one of its own. */
   function placeOf(diff, own) {
-    var p = /^([0-4])\/([0-2])$/.exec(S.place);
-    return p && hasPlaces(+p[1]) ? [+p[1], +p[2]] : [diff, own == null ? S.places[diff] : own];
+    var p = /^([0-5])\/([0-4])$/.exec(S.place);
+    return p && placeOpen(S.place) ? [+p[1], +p[2]] : [diff, own == null ? S.places[diff] : own];
   }
   function setPlace(diff, instant) { var p = placeOf(diff); Scene.theme(p[0], p[1], instant); }
   var drawnFor = '';
@@ -113,13 +144,21 @@
           paintLater(c, i, n, look);
         }
       });
+      box.appendChild(el('h3', '', 'From the shop'));
+      var shopRow = box.appendChild(el('div', 'places'));
+      E.PLACE_ITEMS.forEach(function (x) {
+        var b = el('button', 'place'), c = b.appendChild(el('canvas'));
+        b.appendChild(el('span', '', x.name)); b.dataset.place = x.id; shopRow.appendChild(b);
+        paintLater(c, 5, +x.id[2], look);
+      });
     }
     Array.prototype.forEach.call(box.querySelectorAll('.place'), function (b) {
-      var id = b.dataset.place, d = +id[0], open = id === 'random' || hasPlaces(d), lock = b.querySelector('.lock');
+      var id = b.dataset.place, d = +id[0], open = placeOpen(id), lock = b.querySelector('.lock');
       b.classList.toggle('locked', !open);
       if (!open && !lock) b.appendChild(icon('i-lock', 'lock')); else if (open && lock) lock.remove();
-      b.setAttribute('aria-pressed', id === (hasPlaces(+S.place[0]) ? S.place : 'random'));
+      b.setAttribute('aria-pressed', id === (placeOpen(S.place) ? S.place : 'random'));
       b.onclick = function () {
+        if (!open && d === 5) { openItem('place', id); return; }
         if (!open) { sfx('locked'); toast('Beat ' + E.DIFFS[d].name + ' to unlock its backgrounds.'); return; }
         S.place = id; save(); haptic('tick'); sfx('unlock'); renderPlaces();
       };
@@ -128,13 +167,14 @@
   var paintQueue = [];
   function paintLater(node, d, n, look) {                                 // one picture per frame, so the page stays smooth
     paintQueue.push(function () { if (look === drawnFor) Scene.preview(node, d, n); });
-    if (paintQueue.length === 1) setTimeout(function next() { paintQueue[0](); paintQueue.shift(); if (paintQueue.length) requestAnimationFrame(next); }, 380);
+    if (paintQueue.length === 1) setTimeout(function next() { var job = paintQueue.shift(); if (job) job(); if (paintQueue.length) requestAnimationFrame(next); }, 380);
   }
 
   /* ---------- play tab ---------- */
   var themed = false;
   function renderPlay() {
     $('miniLevel').textContent = 'Level ' + E.levelOf(S.xp).level;
+    $('miniCoins').textContent = S.coins;
     paintPic($('miniPic'), S.avatar, S.frame);
     $('resume').hidden = !S.game;
     $('newGame').classList.toggle('primary', !S.game);
@@ -169,14 +209,16 @@
     return art('art-box', k === 'badge' ? A.badge(v) : k === 'clean' ? A.clean(v) : A.shape(v));
   }
   function disc(accent) {
-    var d = el('span', 'disc'), hex = hexOf(accent);
+    var d = el('span', 'disc' + (accent.fx ? ' fx fx-' + accent.fx + (accent.anim ? ' fx-anim' : '') : '')), hex = hexOf(accent);
     d.style.setProperty('--c', hex); d.style.setProperty('--cs', sideOf(hex));
     return d;
   }
-  function rewardName(a) { return a.accent ? find(E.ACCENTS, a.accent).name + ' color' : find(E.FRAMES, a.frame).name + ' frame'; }
+  function rewardName(a) { return a.accent ? find(E.ACCENTS, a.accent).name + ' color' : a.avatar ? find(E.AVATARS, a.avatar).name + ' picture' : find(E.FRAMES, a.frame).name + ' frame'; }
   function rewardArt(a) {
     var r = el('span', 'reward');
-    if (a.accent) r.appendChild(disc(find(E.ACCENTS, a.accent))); else { r.innerHTML = A.framed(a.frame, accentHex()); r.appendChild(el('i')); }
+    if (a.accent) r.appendChild(disc(find(E.ACCENTS, a.accent)));
+    else if (a.avatar) { var pp = el('span', 'pic'); pp.style.cssText = 'width:52px;height:52px'; paintPic(pp, a.avatar, 'none'); r.appendChild(pp); }
+    else { r.innerHTML = A.framed(a.frame, accentHex()); r.appendChild(el('i')); }
     r.setAttribute('role', 'img'); r.setAttribute('aria-label', rewardName(a));
     return r;
   }
@@ -216,12 +258,17 @@
 
     renderPlaces(); renderUpdates();
     var box = $('pictures'); box.textContent = '';
-    (photo ? ['photo'] : []).concat([0, 1, 2, 3, 4, 5]).forEach(function (o) {
-      var b = el('button', 'pick'), p = el('span', 'pic');
+    (photo ? ['photo'] : []).concat([0, 1, 2, 3, 4, 5], E.AVATARS.map(function (a) { return a.id; })).forEach(function (o) {
+      var open = owns('avatar', o), x = item('avatar', o), b = el('button', 'pick' + (open ? '' : ' locked')), p = el('span', 'pic');
       paintPic(p, o, 'none'); b.appendChild(p);
-      b.setAttribute('aria-label', o === 'photo' ? 'Your photo' : o ? 'Station picture ' + o : 'Your initial');
+      if (!open) b.appendChild(icon('i-lock', 'lock'));
+      b.setAttribute('aria-label', o === 'photo' ? 'Your photo' : x ? x.name + (open ? '' : ', locked') : o ? 'Station picture ' + o : 'Your initial');
       b.setAttribute('aria-pressed', o === (S.avatar === 'photo' && !photo ? 0 : S.avatar));
-      b.onclick = function () { S.avatar = o; save(); renderProfile(); };
+      b.onclick = function () {
+        if (!open && x.price) { openItem('avatar', o); return; }
+        if (!open) { sfx('locked'); toast(prize('avatar', o).how + ' to unlock this picture.'); return; }
+        S.avatar = o; save(); haptic('tick'); renderProfile();
+      };
       box.appendChild(b);
     });
     box = $('sounds'); box.textContent = '';
@@ -249,13 +296,14 @@
   function options(box, list, key, draw) {
     box.textContent = '';
     list.forEach(function (o, i) {
-      var need = i ? E.ACHS.filter(function (a) { return a[key] === o.id; })[0] : null, open = !need || has(need);
+      var open = owns(key, o.id), need = prize(key, o.id);
       var b = el('button', 'pick' + (open ? '' : ' locked'));
       b.appendChild(draw(o));
       if (!open) b.appendChild(icon('i-lock', 'lock'));
       b.setAttribute('aria-label', o.name + (open ? '' : ', locked'));
       b.setAttribute('aria-pressed', S[key] === o.id);
       b.onclick = function () {
+        if (!open && o.price) { openItem(key, o.id); return; }
         if (!open) { sfx('locked'); toast(need.how + ' to unlock this ' + (key === 'accent' ? 'color' : 'frame') + '.'); return; }
         wear(key, o.id); renderProfile();
       };
@@ -337,6 +385,62 @@
   }
   $('updLater').onclick = close;
 
+  /* ---------- shop ---------- */
+  var shopKind = 'accent', NAMES = { accent: 'Colors', avatar: 'Pictures', frame: 'Frames', place: 'Places' };
+  function preview(kind, id, size) {           // a picture of something to buy
+    var box = el('span', 'show');
+    if (kind === 'accent') box.appendChild(disc(item('accent', id)));
+    else if (kind === 'place') { var c = box.appendChild(el('canvas')); if (size) Scene.preview(c, 5, +id[2]); else paintLater(c, 5, +id[2], drawnFor); }
+    else { var p = box.appendChild(el('span', 'pic')); paintPic(p, kind === 'avatar' ? id : S.avatar, kind === 'frame' ? id : 'none'); }
+    return box;
+  }
+  function renderShop() {
+    $('shopCoins').textContent = S.coins;
+    var kinds = $('shopKinds'); kinds.textContent = '';
+    Object.keys(NAMES).forEach(function (k) {
+      var b = el('button', '', NAMES[k]); b.setAttribute('aria-pressed', shopKind === k);
+      b.onclick = function () { shopKind = k; renderShop(); }; kinds.appendChild(b);
+    });
+    var grid = $('shopGrid'); grid.textContent = '';
+    drawnFor = S.accent + isDark(); paintQueue.length = 0;
+    KINDS[shopKind].filter(function (x) { return x.price; }).forEach(function (x) {
+      var mine = owns(shopKind, x.id), b = el('button', 'item' + (shopKind === 'place' ? ' wide' : '') + (!mine && S.coins < x.price ? ' short' : ''));
+      b.appendChild(preview(shopKind, x.id)); b.appendChild(el('b', '', x.name)); b.appendChild(el('small', '', tagOf(x)));
+      b.appendChild(el('span', 'price coins' + (mine ? ' owned' : ''), mine ? (worn(shopKind, x.id) ? 'In use' : 'Owned') : x.price));
+      b.setAttribute('aria-label', x.name + (mine ? ', owned' : ', ' + x.price + ' coins'));
+      b.onclick = function () { openItem(shopKind, x.id); };
+      grid.appendChild(b);
+    });
+  }
+  function worn(kind, id) { return kind === 'place' ? S.place === id : S[kind] === id; }
+  function openItem(kind, id) {
+    var x = item(kind, id), show = $('itemShow');
+    show.textContent = ''; show.appendChild(preview(kind, id, true));
+    $('itemName').textContent = x.name;
+    function update() {
+      var mine = owns(kind, id), go = $('itemGo');
+      $('itemNote').textContent = [tagOf(x), mine ? 'You own this.' : 'Costs ' + x.price + ' coins. You have ' + S.coins + '.'].filter(Boolean).join('. ');
+      go.disabled = false; go.className = 'btn primary';
+      if (mine) { go.textContent = worn(kind, id) ? 'In use' : 'Use it'; go.disabled = worn(kind, id); }
+      else if (S.coins >= x.price) go.textContent = 'Buy for ' + x.price + ' coins';
+      else { go.textContent = 'You need ' + (x.price - S.coins) + ' more coins'; go.disabled = true; }
+      go.onclick = function () {
+        if (!owns(kind, id)) {
+          if (S.coins < x.price) return;
+          S.coins -= x.price; S.owned.push(id);
+          var fresh = award(); save(); sfx('unlock'); haptic('win');
+          if (fresh.length) toast('Achievement: ' + fresh.map(function (a) { return a.name; }).join(', '));
+        } else {
+          if (kind === 'place') { S.place = id; save(); sfx('unlock'); } else if (kind === 'avatar') { S.avatar = id; save(); sfx('unlock'); } else wear(kind, id);
+          if (screen === 'play') renderPlay();
+        }
+        update(); if (screen === 'shop') renderShop(); else if (screen === 'profile') renderProfile();
+      };
+    }
+    update(); sfx('open'); open('item');
+  }
+  $('itemClose').onclick = function () { sfx('close'); close(); };
+
   /* ---------- ranks ---------- */
   function table(box, rows, head) {
     box.textContent = '';
@@ -364,9 +468,9 @@
   }
 
   /* ---------- navigation ---------- */
-  var SCREENS = { play: renderPlay, awards: renderAwards, profile: renderProfile, ranks: renderRanks, game: function () { layout(); renderGame(); } };
+  var SCREENS = { play: renderPlay, awards: renderAwards, shop: renderShop, profile: renderProfile, ranks: renderRanks, game: function () { layout(); renderGame(); } };
   var screen = '', sheet = null;
-  var ORDER = { play: 0, awards: 1, profile: 2, ranks: 3 }, settle = null;
+  var ORDER = { play: 0, awards: 1, shop: 2, profile: 3, ranks: 4 }, settle = null;
   function moveEnd(node, cls, ms, then) {       // play a one-off animation class, then tidy up
     node.classList.add(cls);
     var t = setTimeout(end, ms);
@@ -382,7 +486,7 @@
     var bar = name === 'game' || name === 'ranks';
     if (!slide) $('tabs').hidden = bar; else $('tabs').hidden = false;
     $('tabs').classList.toggle('down', bar);
-    if (name in ORDER) $('tabs').style.setProperty('--tab', Math.min(2, ORDER[name]));
+    if (name in ORDER) $('tabs').style.setProperty('--tab', Math.min(3, ORDER[name]));
     Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) {
       if (b.dataset.tab === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
       b.classList.toggle('dot', b.dataset.tab === 'awards' && S.fresh > 0);
@@ -741,6 +845,7 @@
     if (h.note) {
       G.notes[i] ^= 1 << h.d;
       var wrote = G.notes[i] & (1 << h.d);
+      if (wrote) S.notes = (S.notes || 0) + 1;
       fall(fit * 0.35, 90, function () { landed(h); sfx(wrote ? 'write' : 'erase'); });
       haptic('drop'); renderGame(); save(); return;
     }
@@ -782,6 +887,10 @@
     S.history = S.history.concat({ p: s.points, d: G.diff, t: sec, m: G.mistakes }).slice(-E.WINDOW);
     var firstWin = !S.beaten[G.diff];
     S.xp += d.xp; S.beaten[G.diff]++; if (!G.mistakes) S.flawless[G.diff]++;
+    var coins = E.coinsFor(G.diff, G.mistakes);
+    S.coins += coins; S.earned += coins;
+    if (!S.fastest[G.diff] || sec < S.fastest[G.diff]) S.fastest[G.diff] = sec;
+    S.streak = G.mistakes ? 0 : S.streak + 1; S.bestStreak = Math.max(S.bestStreak, S.streak);
     S.game = null;
     var fresh = award();
     save();                                       // result and cleared game are written together
@@ -794,7 +903,7 @@
     $('rMistakes').textContent = G.mistakes;
     $('rPoints').textContent = '+' + s.points;
     $('rA').textContent = lv.level; $('rB').textContent = lv.level + 1;
-    $('rXp').textContent = (up ? 'Level up! ' : '') + '+' + d.xp + ' EXP';
+    $('rXp').textContent = (up ? 'Level up! ' : '') + '+' + d.xp + ' EXP and +' + coins + ' coins' + (G.mistakes ? '' : ', with the no-mistakes bonus');
     $('rBar').style.width = (up ? 0 : 100 * lv0.into / lv0.need) + '%';
     $('again').textContent = 'Play another ' + d.name;
     renderUnlocks(fresh, opens, firstWin ? G.diff : null);
@@ -821,7 +930,7 @@
       w.appendChild(img); w.appendChild(v); w.appendChild(pickIt); box.appendChild(w);
     }
     list.forEach(function (a) {
-      var key = a.accent ? 'accent' : 'frame', row = el('div', 'award got'), g = el('span', 'grow');
+      var key = a.accent ? 'accent' : a.avatar ? 'avatar' : 'frame', row = el('div', 'award got'), g = el('span', 'grow');
       var b = el('button', 'btn', S[key] === a[key] ? 'In use' : 'Use');
       g.appendChild(el('b', '', a.name)); g.appendChild(el('small', '', rewardName(a) + ' unlocked'));
       b.setAttribute('aria-label', 'Use ' + rewardName(a));
@@ -867,7 +976,7 @@
   // Every button without a sound of its own clicks.
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
-    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage, #placesList') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') { sfx('tap'); if (b.closest('#tabs, #toRanks, #ranksBack, #toProfile')) sfx('slide'); }
+    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage, #placesList, #pictures, #shopGrid, #shopKinds') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') { sfx('tap'); if (b.closest('#tabs, #toRanks, #ranksBack, #toProfile')) sfx('slide'); }
   }, true);
   if (native && native.started) native.started();   // everything above ran, so this version works
   requestAnimationFrame(function () { requestAnimationFrame(function () {  // the first picture is on screen

@@ -79,20 +79,20 @@
     cat: function (a) {
       var c = a ? 'a' : 0.3, l = a ? 'a+' : 0.42, p = [ball(12, 11, c, 0, -4), ball(9.5, 18, c, 0, 1), mv(ball(10, 31, l, 0, 4), { nod: 1 })];
       [-1, 1].forEach(function (x) {
-        p.push(mv(prism(ring(4, 5, 0.785), 37, 47, 0.04, c, x * 6.5, 3), { nod: 1 }), mv(ball(2.3, 32, 1, x * 4, 13), { nod: 1, face: 1 }), mv(ball(1.1, 32, 0, x * 4, 15), { nod: 1, face: 1 }));
+        p.push(mv(prism(ring(4, 5, 0.785), 37, 47, 0.04, c, x * 6.5, 3), { nod: 1 }), mv(ball(2.3, 32, 1, x * 4, 13), { nod: 1, face: 1, on: [0, 4, 31] }), mv(ball(1.1, 32, 0, x * 4, 14.6), { nod: 1, face: 1, on: [0, 4, 31] }));
         p.push(prism(ring(8, 3), 0, 14, 0.9, l, x * 4.5, 8), ball(3.4, 2.5, l, x * 4.5, 10));
       });
-      p.push(mv(ball(1.5, 28, 'a', 0, 14.5), { nod: 1, face: 1 }));
+      p.push(mv(ball(1.5, 28, 'a', 0, 14), { nod: 1, face: 1, on: [0, 4, 31] }));
       for (var i = 0; i < 9; i++) p.push(mv(ball(2.9, 3 + i * 2.7, c, 11 + Math.sin(i * 0.5) * 5, -9), { wag: i / 11 }));
       return { r: 16, h: 47, cat: true, parts: p };
     },
     nap: function (a) {
       var c = a ? 'a' : 0.62, l = a ? 'a+' : 0.74, p = [mv(ball(11, 8, c, -8, -1), { breathe: 0.03 }), mv(ball(12, 9, c, 1, -2), { breathe: 0.03 }), ball(9, 9, l, 12, 5)];
-      p.push(prism(ring(4, 4, 0.785), 15, 23, 0.04, c, 7.5, 4), prism(ring(4, 4, 0.785), 15, 23, 0.04, c, 16, 4), mv(block(3.6, 0.6, 9, 9.9, 0.1, 8.500, 14), { face: 1 }), mv(block(3.6, 0.6, 9, 9.9, 0.1, 14.5, 14), { face: 1 }));
+      p.push(prism(ring(4, 4, 0.785), 15, 23, 0.04, c, 7.5, 4), prism(ring(4, 4, 0.785), 15, 23, 0.04, c, 16, 4), mv(block(3.6, 0.6, 9, 9.9, 0.1, 9, 13.6), { face: 1, on: [12, 5, 9] }), mv(block(3.6, 0.6, 9, 9.9, 0.1, 15, 13.6), { face: 1, on: [12, 5, 9] }));
       for (var i = 0; i < 6; i++) p.push(mv(ball(2.5, 2.5, c, -13 + i * 4, 10 + Math.sin(i * 0.6) * 2), { wag: i / 12 }));
       return { r: 19, h: 18, cat: true, parts: p };
     },
-    yarn: function () { return { r: 9, h: 16, parts: [ball(8, 8, 'a'), mv(ball(2, 13, 'a+', 3, 4), { face: 1 }), beam([6, 6, 0], [17, 10, 0], 0.8, 'a')] }; },
+    yarn: function () { return { r: 9, h: 16, parts: [ball(8, 8, 'a'), mv(ball(2, 13, 'a+', 3, 4), { face: 1, on: [0, 0, 8] }), beam([6, 6, 0], [17, 10, 0], 0.8, 'a')] }; },
     cathouse: function () { return { r: 20, h: 40, parts: [block(30, 26, 0, 22, 0.86), block(10, 0.8, 0, 14, 0.2, 0, 13.4), gable(36, 31, 21, 34, 'a'), prism(ring(3, 5, 1.57), 29, 41, 0.05, 'a', -11, 0), prism(ring(3, 5, 1.57), 29, 41, 0.05, 'a', 11, 0)] }; },
     post: function () { return { r: 14, h: 48, parts: [prism(ring(12, 13), 0, 3, 1, 0.5), prism(ring(8, 4), 3, 26, 1, 0.76), prism(ring(12, 12), 26, 29, 1, 0.5), prism(ring(8, 3.4), 29, 42, 1, 0.76), prism(ring(12, 9), 42, 45, 1, 'a'), beam([8, 0, 26], [8, 0, 17], 0.4, 0.3), mv(ball(3, 15, 'a+', 8, 0), { sway: 4 })] }; },
     bowl: function () { return { r: 8, h: 5, parts: [prism(ring(12, 6), 0, 5, 1.25, 'a'), prism(ring(12, 6), 5, 5.5, 1, 0.5)] }; },
@@ -151,12 +151,12 @@
     pyramid: function (a, n) { var w = [66, 48][n % 2], h = w * 0.72; return { r: w * 0.62, h: h, parts: [block(w, w, 0, h * 0.76, 0.84, 0, 0, 0.24), block(w * 0.24, w * 0.24, h * 0.76, h, 'a', 0, 0, 0.02)] }; },
     obelisk: function () { return { r: 9, h: 56, parts: [block(16, 16, 0, 5, 0.6), block(9, 9, 5, 48, 0.84, 0, 0, 0.7), block(6.3, 6.3, 48, 56, 'a', 0, 0, 0.02)] }; },
     igloo: function () { return { r: 24, h: 21, parts: [prism(ring(16, 21), 0, 9, 0.92, 0.95), prism(ring(16, 19.3), 9, 16, 0.74, 0.98), prism(ring(16, 14.2), 16, 21, 0.4, 1), block(14, 12, 0, 11, 0.9, 0, 21), block(8, 0.8, 0, 8, 0.15, 0, 27.4)] }; },
-    penguin: function () { return { r: 7, h: 20, hops: 1, parts: [mv(prism(ring(9, 6), 0, 13, 0.75, 0.14), { waddle: 1 }), mv(ball(4.6, 16, 0.14), { waddle: 1 }), mv(ball(4.4, 7, 1, 0, 3.4), { waddle: 1, face: 1 }), mv(prism(ring(4, 1.6), 14.6, 16.4, 0.4, 'a', 0, 5), { waddle: 1, face: 1 })] }; },
-    snowman: function () { return { r: 10, h: 38, parts: [ball(9, 8, 0.97), ball(6.6, 20, 1), ball(4.8, 29.500, 1), mv(prism(ring(8, 6), 18, 21, 0.9, 'a', 0, 0), {}), prism(ring(10, 5), 33, 34, 1, 0.15), prism(ring(10, 3.4), 34, 40, 1, 0.15), mv(prism(ring(5, 1.2), 28.5, 30.5, 0.4, 'a', 0, 5), { face: 1 })] }; },
+    penguin: function () { return { r: 7, h: 20, hops: 1, parts: [mv(prism(ring(9, 6), 0, 13, 0.75, 0.14), { waddle: 1 }), mv(ball(4.6, 16, 0.14), { waddle: 1 }), mv(ball(4.4, 7, 1, 0, 3.4), { waddle: 1, face: 1, on: [0, 0, 7] }), mv(prism(ring(4, 1.6), 14.6, 16.4, 0.4, 'a', 0, 5), { waddle: 1, face: 1, on: [0, 0, 16] })] }; },
+    snowman: function () { return { r: 10, h: 38, parts: [ball(9, 8, 0.97), ball(6.6, 20, 1), ball(4.8, 29.500, 1), mv(prism(ring(8, 6), 18, 21, 0.9, 'a', 0, 0), {}), prism(ring(10, 5), 33, 34, 1, 0.15), prism(ring(10, 3.4), 34, 40, 1, 0.15), mv(prism(ring(5, 1.2), 28.5, 30.5, 0.4, 'a', 0, 5), { face: 1, on: [0, 0, 29.5] })] }; },
     /* moon */
     rocket: function () {
       var fin = [0, 1, 2].map(function (i) { var t = i * 2.094 + 0.5; return prism(ring(4, 5, t), 0, 22, 0.3, 0.36, Math.cos(t) * 13, Math.sin(t) * 13); });
-      return { r: 19, h: 92, parts: fin.concat([prism(ring(12, 12), 8, 62, 1, 0.96), prism(ring(12, 12.3), 44, 50, 1, 'a'), mv(ball(3.6, 33, 'lit', 0, 12), { face: 1, blink: 5 }), prism(ring(12, 12), 62, 92, 0.02, 'a')]) };
+      return { r: 19, h: 92, parts: fin.concat([prism(ring(12, 12), 8, 62, 1, 0.96), prism(ring(12, 12.3), 44, 50, 1, 'a'), mv(ball(3.6, 33, 'lit', 0, 12), { face: 1, on: [0, 0, 33], blink: 5 }), prism(ring(12, 12), 62, 92, 0.02, 'a')]) };
     },
     dome: function () { return { r: 26, h: 27, parts: [prism(ring(16, 26), 0, 5, 1, 0.5), prism(ring(16, 23), 5, 16, 0.82, 'a+'), prism(ring(16, 18.8), 16, 23, 0.68, 'a+'), prism(ring(16, 12.8), 23, 27, 0.35, 'a+'), block(9, 6, 0, 10, 0.9, 0, 25), mv(block(5, 0.6, 2, 8, 'lit', 0, 28.2), { blink: 6 })] }; },
     crater: function (a, n) { var r = [24, 16, 28][n % 3]; return { r: r, h: 4, flat: true, parts: [prism(ring(18, r), 0, 4, 0.86, 0.72), prism(ring(18, r * 0.78), 4, 4.5, 1, 0.42)] }; },
@@ -173,6 +173,44 @@
     blimp: function () { return { r: 25, h: 60, hover: 30, drive: 15, parts: [ball(10, 16, 'a', -13, 0), ball(12, 16, 'a', -5, 0), ball(12.5, 16, 'a', 3, 0), ball(10, 16, 'a+', 12, 0), block(12, 5, 0, 5, 0.9, 0, 0), block(9, 1, 14, 27, 0.5, -23, 0)] }; },
     island: function () { return { r: 25, h: 40, hover: 6, parts: [prism(ring(8, 9), -14, 2, 2.5, 0.5), prism(ring(8, 23), 2, 7, 1, 'a'), prism(ring(5, 2.4), 7, 18, 0.8, 0.34, -7, 0), mv(ball(9, 24, 0.6, -7, 0), { sway: 1 }), block(12, 10, 7, 15, 0.94, 8, 3), gable(15, 13, 14, 22, 0.36, 8, 3)] }; }
   };
+  function fan(n, r, z0, z1, shades) {          // a cone made of colored slices, like an umbrella or a tent
+    var p = [];
+    for (var i = 0; i < n; i++) { var a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2; p.push({ v: [[0, 0, z1], [Math.cos(a) * r, Math.sin(a) * r, z0], [Math.cos(b) * r, Math.sin(b) * r, z0]], f: [[0, 1, 2]], s: shades[i % shades.length], both: true }); }
+    return p;
+  }
+  var MORE = {
+    umbrella: function (a) { return { r: 18, h: 34, parts: [beam([0, 0, 0], [0, 0, 31], 0.8, 0.3)].concat(all(fan(8, 18, 25, 33, [a ? 'a' : 'a+', 1]), { sway: 0.3 })) }; },
+    towel: function (a) { return { r: 13, h: 1, flat: true, parts: [block(24, 13, 0, 0.6, a ? 'a' : 'a+'), block(24, 3, 0, 0.8, 1), block(24, 1.4, 0, 0.8, 1, 0, -4)] }; },
+    sandcastle: function () { var p = [block(22, 22, 0, 9, 0.88)]; [[-10, -10], [10, -10], [10, 10], [-10, 10]].forEach(function (q) { p.push(prism(ring(8, 4), 0, 17, 1, 0.9, q[0], q[1]), prism(ring(8, 4.6), 17, 19, 1, 0.82, q[0], q[1])); }); p.push(block(8, 8, 9, 22, 0.92), beam([0, 0, 22], [0, 0, 32], 0.4, 0.3), mv({ v: [[0.4, 0, 31], [0.4, 0, 26], [8, 0, 28.5]], f: [[0, 1, 2]], s: 'a', both: true }, { sway: 3 })); return { r: 16, h: 32, parts: p }; },
+    crab: function () { return { r: 9, h: 8, hops: 1, drift: 1, parts: [prism(ring(10, 6, 0, 0.7), 1, 5, 0.75, 'a'), mv(ball(2.6, 4, 'a+', -8, 3), { wag: 0.4 }), mv(ball(2.6, 4, 'a+', 8, 3), { wag: 0.4 }), mv(ball(1.2, 7, 0, -2, 3.6), { face: 1, on: [0, 0, 3] }), mv(ball(1.2, 7, 0, 2, 3.6), { face: 1, on: [0, 0, 3] })] }; },
+    beachball: function () { return { r: 7, h: 12, hops: 1, parts: [ball(6, 6, 'a'), mv(ball(2.6, 9, 1, -1.5, -1.5), {})] }; },
+    surfboard: function () { return { r: 14, h: 1, flat: true, parts: [prism(ring(14, 14, 0, 0.3), 0, 1.2, 1, 'a'), block(20, 1, 0, 1.4, 1)] }; },
+    volcano: function () { return { r: 40, h: 54, parts: [prism(ring(10, 40, 0.2), 0, 30, 0.42, 0.42), prism(ring(10, 16.8, 0.2), 30, 42, 0.72, 0.36), mv(prism(ring(10, 11, 0.2), 41, 42, 1, 'lit'), { breathe: 0.06 }), beam([4, 10, 42], [12, 30, 8], 1.6, 'lit'), { puff: [0, 0, 46, 8, 56], s: 0.55 }] }; },
+    lavapool: function () { return { r: 15, h: 1, flat: true, parts: [disc(15, 0.25, 0.8), mv(disc(11, 'lit', 0.78, 0.6), { breathe: 0.06 })] }; },
+    deadtree: function () { return { r: 10, h: 36, parts: [beam([0, 0, 0], [1, 0, 26], 1.8, 0.3), beam([1, 0, 18], [10, 2, 30], 0.9, 0.3), beam([1, 0, 22], [-8, -3, 34], 0.9, 0.3), beam([1, 0, 26], [3, 6, 36], 0.7, 0.3)] }; },
+    vent: function () { return { r: 8, h: 30, parts: [prism(ring(7, 8), 0, 5, 0.45, 0.36), mv(disc(3, 'lit', 1, 5), {}), { puff: [0, 0, 6, 4, 30], s: 0.8 }] }; },
+    chalet: function (a) { return { r: 22, h: 38, parts: [block(30, 24, 0, 18, a ? 'a' : 0.66), windows(30, 24, 5, 15, 3, 1), block(6, 0.8, 0, 11, 0.25, 0, 12.4), block(5, 5, 18, 36, 0.5, -8, -5), gable(37, 31, 17, 34, 1), { puff: [-8, -5, 37, 3.5, 26], s: 0.9 }] }; },
+    xmastree: function () {
+      var p = [prism(ring(5, 3), 0, 8, 1, 0.34), mv(prism(ring(8, 14), 7, 24, 0.3, 0.42), { sway: 0.4 }), mv(prism(ring(8, 11), 18, 35, 0.25, 0.48), { sway: 0.6 }), mv(prism(ring(8, 7), 29, 48, 0.02, 0.54), { sway: 0.8 }), mv(prism(ring(5, 3, 0, 1), 47, 52, 0.02, 'lit'), { sway: 0.8 })];
+      [[9, 0, 12], [-6, 7, 14], [-4, -9, 20], [7, 4, 25], [-6, 2, 31], [3, -5, 36]].forEach(function (q, i) { p.push(mv(ball(1.6, q[2], 'lit', q[0], q[1]), { blink: 1.5 + i % 3 })); });
+      return { r: 14, h: 52, parts: p };
+    },
+    sled: function () { return { r: 11, h: 7, parts: [beam([-10, -4, 0.6], [10, -4, 0.6], 0.6, 0.3), beam([-10, 4, 0.6], [10, 4, 0.6], 0.6, 0.3), beam([10, -4, 0.6], [12, -4, 3], 0.6, 0.3), beam([10, 4, 0.6], [12, 4, 3], 0.6, 0.3), block(18, 10, 2.5, 4.5, 'a')] }; },
+    bonsai: function () { return { r: 14, h: 30, parts: [block(15, 11, 0, 6, 'a'), block(16, 12, 6, 7, 0.4), beam([0, 0, 7], [4, 0, 16], 1.6, 0.34), beam([4, 0, 16], [-2, 0, 22], 1.3, 0.34), mv(prism(ring(10, 11, 0, 0.7), 19, 24, 0.75, 0.56, 3, 0), { sway: 0.5 }), mv(prism(ring(10, 8, 0, 0.7), 25, 29, 0.7, 0.64, -3, 0), { sway: 0.7 })] }; },
+    lantern: function () { return { r: 8, h: 26, parts: [prism(ring(6, 7), 0, 3, 0.9, 0.62), block(4, 4, 3, 12, 0.62), block(10, 10, 12, 13, 0.58), block(8, 8, 13, 19, 0.66), mv(block(8.4, 4, 14.5, 17.5, 'lit'), { blink: 9 }), block(4, 8.4, 14.5, 17.5, 'lit'), prism(ring(4, 9, 0.785), 19, 24, 0.12, 0.5), prism(ring(6, 1.6), 24, 26.5, 0.4, 0.5)] }; },
+    torii: function () { return { r: 20, h: 36, thin: true, parts: [block(3.4, 3.4, 0, 31, 'a', -13, 0), block(3.4, 3.4, 0, 31, 'a', 13, 0), block(34, 3.4, 24, 26.6, 'a'), block(40, 5, 30, 33, 'a'), block(42, 6, 33, 35.5, 0.2), block(3, 2, 26.6, 30, 'a')] }; },
+    pagoda: function () { var p = [], w = 24, z = 0; for (var t = 0; t < 3; t++) { p.push(block(w, w, z, z + 10, 0.92), windows(w, w, z + 3, z + 8, 2, 1), prism(ring(4, w * 0.92, 0.785), z + 10, z + 14, 0.62, 'a')); z += 14; w *= 0.76; } p.push(beam([0, 0, z], [0, 0, z + 12], 0.6, 0.3)); return { r: 18, h: z + 12, parts: p }; },
+    ferris: function () {
+      var c = [0, 0, 46], p = [beam([-12, -5, 0], [0, -3, 46], 1.2, 0.36), beam([12, -5, 0], [0, -3, 46], 1.2, 0.36), beam([-12, 5, 0], [0, 3, 46], 1.2, 0.36), beam([12, 5, 0], [0, 3, 46], 1.2, 0.36)], rim = [];
+      for (var i = 0; i < 8; i++) { var a = i / 8 * Math.PI * 2; rim.push([Math.cos(a) * 30, 0, 46 + Math.sin(a) * 30]); }
+      rim.forEach(function (q, i) { var n = rim[(i + 1) % 8]; p.push(mv(beam(c, q, 0.5, 0.3), { wheel: 0.35, c: c }), mv(beam(q, n, 0.8, 'a'), { wheel: 0.35, c: c }), mv(block(6, 5, q[2] - 6, q[2], i % 2 ? 'a+' : 1, q[0], 0), { wheel: 0.35, c: c })); });
+      return { r: 32, h: 78, parts: p };
+    },
+    carousel: function () { var p = [prism(ring(12, 21), 0, 3, 1, 0.86)], up = []; for (var i = 0; i < 6; i++) { var a = i / 6 * Math.PI * 2, x = Math.cos(a) * 15, y = Math.sin(a) * 15; up.push(beam([x, y, 3], [x, y, 21], 0.5, 0.6), block(6, 3, 8, 12, i % 2 ? 'a' : 1, x, y)); } up = up.concat(fan(12, 23, 20, 31, ['a', 1]), [beam([0, 0, 3], [0, 0, 34], 1.2, 0.8)]); return { r: 23, h: 34, parts: p.concat(all(up, { spin: 0.6 })) }; },
+    stripetent: function (a) { return { r: 19, h: 38, parts: [prism(ring(12, 18), 0, 14, 1, 0.92)].concat(fan(12, 19, 14, 32, [a ? 'a' : 'a+', 1]), [beam([0, 0, 32], [0, 0, 38], 0.4, 0.3), mv({ v: [[0.4, 0, 38], [0.4, 0, 34], [7, 0, 36]], f: [[0, 1, 2]], s: 'a', both: true }, { sway: 3 }), block(8, 0.8, 0, 10, 0.2, 0, 18.4)]) }; },
+    cart: function () { return { r: 12, h: 22, parts: [block(18, 10, 3, 12, 0.9), windows(18, 10, 5, 10, 2, 1), ball(2.6, 2.6, 0.2, -6, 5.5), ball(2.6, 2.6, 0.2, 6, 5.5), beam([-8, 0, 12], [-8, 0, 18], 0.4, 0.3), beam([8, 0, 12], [8, 0, 18], 0.4, 0.3), gable(22, 14, 17, 22, 'a')] }; },
+    flag: function () { return { r: 6, h: 34, parts: [beam([0, 0, 0], [0, 0, 32], 0.5, 0.3), mv({ v: [[0.5, 0, 32], [0.5, 0, 24], [13, 0, 28]], f: [[0, 1, 2]], s: 'a', both: true }, { sway: 3 })] }; }
+  };
   function deckOn(w, z) {                                          // a platform on four legs in the water
     var a = w / 2 - 4, p = [[-a, -a], [a, -a], [a, a], [-a, a]].map(function (q) { return prism(ring(8, 3), 0, z - 3, 1, 0.5, q[0], q[1]); });
     p.push(beam([-a, a, 4], [a, a, z - 5], 0.8, 0.5), beam([a, -a, 4], [a, a, z - 5], 0.8, 0.5), block(w, w, z - 3, z, 0.66));
@@ -184,6 +222,13 @@
   var leaves = { n: 9, z: 34, spread: 26, up: 10, fall: 45, r: 2.2, s: 'a+' }, snow = { n: 12, z: 24, spread: 34, up: 50, fall: 110, r: 2.2, s: 1 };
   var sparks = { n: 10, z: 18, spread: 26, up: 85, fall: 90, r: 1.6, s: 'lit' }, spray = { n: 10, z: 2, spread: 34, up: 75, fall: 170, r: 1.9, s: 1 };
   var pop = { n: 12, z: 26, spread: 44, up: 80, fall: 130, r: 2.1, s: 'a' }, smoke = { n: 8, z: 2, spread: 40, up: 12, fall: -6, r: 5, s: 0.9 };
+  var REACT2 = {
+    umbrella: { gust: 1, jump: 6, fx: 'rustle' }, towel: { fx: 'rustle' }, sandcastle: { jump: 5, fx: 'thump', bits: { n: 12, z: 10, spread: 30, up: 50, fall: 120, r: 2, s: 0.9 } }, crab: { jump: 14, fx: 'boing' }, beachball: { jump: 36, fx: 'boing' }, surfboard: { fx: 'splash', bits: { n: 10, z: 2, spread: 34, up: 75, fall: 170, r: 1.9, s: 1 } },
+    volcano: { flare: 1, jump: 3, fx: 'launch', bits: { n: 16, z: 44, spread: 40, up: 120, fall: 120, r: 2.4, s: 'lit' } }, lavapool: { fx: 'fire', bits: { n: 10, z: 2, spread: 22, up: 60, fall: 110, r: 1.8, s: 'lit' } }, deadtree: { gust: 1, jump: 4, fx: 'rustle' }, vent: { flare: 1, fx: 'whirr' },
+    chalet: { lights: 1, flare: 1, fx: 'bell' }, xmastree: { lights: 1, gust: 1, fx: 'sparkle', bits: { n: 12, z: 26, spread: 30, up: 50, fall: 110, r: 2.2, s: 1 } }, sled: { jump: 10, fx: 'boing' },
+    bonsai: { gust: 1, fx: 'rustle' }, lantern: { lights: 1, fx: 'ding' }, torii: { jump: 3, fx: 'bell' }, pagoda: { lights: 1, jump: 3, fx: 'bell' },
+    ferris: { rush: 6, fx: 'whirr', bits: { n: 12, z: 60, spread: 40, up: 50, fall: 90, r: 2, s: 'a' } }, carousel: { rush: 8, fx: 'sparkle' }, stripetent: { jump: 6, fx: 'boing' }, cart: { lights: 1, jump: 6, fx: 'honk' }, flag: { gust: 1, fx: 'rustle' }
+  };
   var REACT = {
     tree: { gust: 1, fx: 'rustle', bits: leaves }, bush: { gust: 1, fx: 'rustle', bits: leaves }, flowers: { gust: 1, fx: 'rustle', bits: leaves }, palm: { gust: 1, fx: 'rustle', bits: leaves }, pine: { gust: 1, fx: 'rustle', bits: leaves },
     pond: { fx: 'splash', bits: spray }, lamp: { fx: 'ding', lights: 1 }, cactus: { jump: 10, fx: 'boing' },
@@ -199,6 +244,31 @@
     rocket: { launch: 1, fx: 'launch', bits: smoke }, dome: { lights: 1, jump: 5, fx: 'ding' }, crater: { fx: 'boing', bits: { n: 9, z: 4, spread: 26, up: 70, fall: 60, r: 2.2, s: 0.5 } }, dish: { rush: 10, fx: 'sparkle' },
     keep: { lights: 1, gust: 1, jump: 4, fx: 'bell' }, gate: { jump: 4, fx: 'bell' }, torch: { flare: 1, fx: 'fire', bits: sparks },
     balloon: { rise: 60, fx: 'fire' }, cloud: { fx: 'splash', rise: 8, bits: { n: 14, z: 4, spread: 24, up: 0, fall: 150, r: 1.5, s: 'a' } }, blimp: { rise: 40, fx: 'whirr' }, island: { rise: 26, gust: 1, fx: 'sparkle', bits: leaves }
+  };
+
+  /* ground: texture under everything. zones: bands around the board, [from, to, texture], distances from its edge.
+     far: what stands further out, all the way to the edge of the view. */
+  var LOOK = {
+    'Park': ['grass', [[10, 26, 'path']], 'tree tree bush pine tree stones bush tree'],
+    'Cat garden': ['grass', [[8, 24, 'plank']], 'tree bush flowers tree bush stones'],
+    'Farm': ['field', [[8, 22, 'path']], 'tree hay tree sheep tree fence'],
+    'Village': ['grass', [[8, 26, 'cobble']], 'tree house tree bush tree well'],
+    'Harbor': ['water', [[0, 22, 'plank']], 'buoy boat buoy ship'],
+    'Camp': ['meadow', [[10, 24, 'path']], 'pine pine pine rock pine logs'],
+    'City': ['cobble', [], 'tower tower shop tower sign'],
+    'Oil rig': ['water', [[0, 12, 'steel']], 'buoy buoy ship'],
+    'Factory': ['asphalt', [], 'stack crates hall stack'],
+    'Mountains': ['rock', [[6, 26, 'meadow']], 'peak pine peak pine rock'],
+    'Desert': ['sand', [[6, 18, 'path']], 'cactus rock palm pyramid cactus'],
+    'Arctic': ['water', [[0, 40, 'snow']], 'iceberg iceberg buoy'],
+    'Moon': ['moon', [], 'crater rock crater dish'],
+    'Castle': ['grass', [[4, 16, 'cobble']], 'tree keep tree wall tree'],
+    'Sky': ['cloud', [], 'cloud balloon cloud cloud'],
+    'Beach': ['water', [[0, 66, 'sand']], 'boat buoy buoy boat'],
+    'Volcano': ['lava', [[6, 24, 'rock']], 'rock deadtree vent rock'],
+    'Winter town': ['snow', [[8, 26, 'cobble']], 'pine xmastree pine chalet'],
+    'Zen garden': ['zen', [[6, 20, 'path']], 'bonsai stones pine lantern'],
+    'Carnival': ['grass', [[8, 30, 'checker']], 'tree lamp tree flag']
   };
 
   /* base: shade of the ground. kind: how the ground looks.
@@ -218,17 +288,25 @@
      { name: 'Arctic', base: 0.8, kind: 'sea', n: 'iceberg penguin igloo iceberg snowman penguin', s: 'penguin snowman penguin iceberg penguin', e: 'igloo penguin iceberg', w: 'iceberg snowman penguin iceberg' }],
     [{ name: 'Moon', base: 0.8, kind: 'stars', n: 'crater dish rocket rover dome', s: 'dome rover rock crater dish', e: 'crater rock dome crater', w: 'dome crater rocket rock' },
      { name: 'Castle', base: 0.8, n: 'keep wall keep gate keep wall', s: 'torch tree gate torch wall', e: 'wall keep torch tree', w: 'keep torch wall keep' },
-     { name: 'Sky', base: 0.9, kind: 'sky', n: 'cloud balloon* island cloud balloon', s: 'cloud balloon cloud island', e: 'balloon* cloud blimp', w: 'island cloud balloon*' }]
+     { name: 'Sky', base: 0.9, kind: 'sky', n: 'cloud balloon* island cloud balloon', s: 'cloud balloon cloud island', e: 'balloon* cloud blimp', w: 'island cloud balloon*' }],
+    [{ name: 'Beach', base: 0.86, kind: 'sea', n: 'palm umbrella* towel sandcastle umbrella palm', s: 'beachball crab towel* umbrella surfboard crab', e: 'umbrella palm crab', w: 'sandcastle umbrella* palm' },
+     { name: 'Volcano', base: 0.58, n: 'volcano deadtree vent lavapool', s: 'rock lavapool deadtree vent rock', e: 'vent rock deadtree', w: 'lavapool volcano' },
+     { name: 'Winter town', base: 0.95, n: 'chalet xmastree* chalet lamp chalet', s: 'snowman sled xmastree chalet* lamp', e: 'chalet snowman xmastree', w: 'xmastree chalet sled' },
+     { name: 'Zen garden', base: 0.9, n: 'pagoda bonsai lantern torii* bonsai', s: 'stones lantern pond bonsai lantern', e: 'torii bonsai stones', w: 'lantern pagoda stones' },
+     { name: 'Carnival', base: 0.84, n: 'ferris stripetent* flag cart balloon', s: 'carousel cart stripetent lamp', e: 'stripetent* flag cart', w: 'cart carousel' }]
   ];
+  PLACES.forEach(function (row) { row.forEach(function (p) { var l = LOOK[p.name]; p.ground = l[0]; p.zones = l[1]; p.far = l[2]; }); });
+  for (var k in MORE) MAKE[k] = MORE[k];
+  for (k in REACT2) REACT[k] = REACT2[k];
 
   root.Scenery = {
-    count: 3,
+    count: 3, shop: 5,
     info: function (d, n) { return PLACES[d][n]; },
     /* along: position on that side of the board, -1 to 1. off: distance, 0 near to 1 far. */
     build: function (d, n) {
       var list = [], place = PLACES[d][n];
       ['n', 's', 'e', 'w'].forEach(function (side) {
-        var row = place[side].split(' ').map(function (w, k) { var m = MAKE[w.replace('*', '')](w.slice(-1) === '*', k); m.kind = w.replace('*', ''); m.react = REACT[m.kind] || { jump: 16, fx: m.kind === 'crates' ? 'pop' : 'boing', bits: m.kind === 'crates' ? pop : null }; return m; });
+        var row = place[side].split(' ').map(function (w, k) { return thing(w, k); });
         var wide = row.reduce(function (s, m) { return s + m.r * 2; }, 0), gap = Math.max(0, 400 - wide) / row.length, x = -200 + gap / 2, near = false;
         row.forEach(function (m, k) {
           near = !near;
@@ -239,7 +317,23 @@
           list.push(m);
         });
       });
+      // Further out: a loose grid with a little jitter, so things do not land on top of each other.
+      var far = place.far.split(' '), seed = d * 131 + n * 17 + 5, roll = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+      ['n', 'e', 's', 'w'].forEach(function (side, si) {
+        for (var j = 0; j < 6; j++) {
+          var m = thing(far[(j + si * 2) % far.length], j + si * 6);
+          m.side = side; m.far = true; m.along = -1.55 + (j + 0.5) * 3.1 / 6 + (roll() - 0.5) * 0.22; m.off = 1.3 + (j % 2) * 0.62 + roll() * 0.18;
+          m.turn = m.thin || m.drive ? (side === 'e' || side === 'w' ? Math.PI / 2 : 0) : roll() * 6.28; m.phase = j * 2.1 + si;
+          list.push(m);
+        }
+      });
       return list;
     }
   };
+  function thing(w, k) {
+    var m = MAKE[w.replace('*', '')](w.slice(-1) === '*', k);
+    m.kind = w.replace('*', '');
+    m.react = REACT[m.kind] || { jump: 16, fx: m.kind === 'crates' ? 'pop' : 'boing', bits: m.kind === 'crates' ? pop : null };
+    return m;
+  }
 })(this);

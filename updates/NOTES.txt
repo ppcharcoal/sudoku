@@ -1,2 +1,6 @@
-Updates inside the app, with release and testing versions
-Choose your background once you have beaten a difficulty
+A new name and icon: S!. Install the APK to see them on your home screen
+A shop: earn coins with every win and spend them on colors, pictures, frames and places
+10 new achievements, with animated and textured rewards like a Gold color and a Diamond gem frame
+Animated profile pictures
+Every place now fills the whole view, with textured ground, paths and more around the board
+Fixed parts of the scenery drawing in front of each other when the view turns

@@ -135,7 +135,10 @@
   function solve(p, time) {
     var m = motion(p, time), at = spot(p, time), k = m ? at.k * m.k : 0;
     p.now = null;
+    if (p.far) k *= clamp(cam.ground * 1.6 - 0.3, 0, 1);
     if (k <= 0.02) return;
+    var seen = point(at.x, at.y, -SLAB);
+    if (seen[0] < -110 || seen[0] > W + 110 || seen[1] < -150 || seen[1] > H + 110) return;
     var r = p.react, hit = since(p, time, 6), shake = r.gust && hit >= 0 ? 1 + 6 * Math.exp(-1.6 * hit) : 1, burn = r.flare && hit >= 0 ? 1 + 1.3 * Math.exp(-1.3 * hit) : 1, bright = r.lights && hit >= 0 && hit < 2.6, turns = r.rush ? wound(p, time) : 0;
     if (r.rise && hit >= 0 && hit < 2.6) at.up += r.rise * Math.sin(hit / 2.6 * Math.PI);
     if (r.launch && hit >= 0 && hit < 4.6) at.up += hit < 0.6 ? Math.sin(hit * 70) : hit < 2.4 ? 260 * Math.pow(hit - 0.6, 2) : 846 * Math.pow((4.6 - hit) / 2.2, 2);
@@ -161,7 +164,10 @@
         for (var i = 0; i < 3; i++) { var u = (t * 0.28 + i / 3) % 1, q = s.puff; o = world([q[0] + u * 14, q[1], q[2] + u * q[4]]); list.push({ ball: q[3] * (0.6 + u) * k * burn, at: o, s: s.s, a: 0.75 * (1 - u), d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] }); }
         return;
       }
-      if (s.face && -st * view[0] + ct * view[1] <= 0.05) return;  // a detail on the front, seen from behind
+      if (s.face) {                                               // a detail on a surface: drawn only where that surface faces the viewer
+        if (s.on) { var c0 = world(s.on), c1 = world(s.at || s.v[0]), dx = c1[0] - c0[0], dy = c1[1] - c0[1], dz = c1[2] - c0[2], dl = Math.hypot(dx, dy, dz) || 1; if ((dx * view[0] + dy * view[1] + dz * view[2]) / dl <= 0.42) return; }
+        else if (-st * view[0] + ct * view[1] <= 0.3) return;
+      }
       var off = s.blink && alive && !bright && (t * 1.0 + n) % s.blink / s.blink > (s.blink > 4 ? 0.8 : 0.5);
       if (s.ball) { o = world(move ? move(s.at) : s.at); list.push({ ball: s.ball * k, at: o, s: s.s, off: off, quiet: s.face, d: o[0] * view[0] + o[1] * view[1] + o[2] * view[2] + (s.face ? 9 * k : 0) }); return; }
       if (s.win) {
@@ -175,7 +181,7 @@
       }
       var v = s.v.map(function (c) { return world(move ? move(c) : c); }), mid = [0, 0, 0];
       v.forEach(function (q) { mid[0] += q[0] / v.length; mid[1] += q[1] / v.length; mid[2] += q[2] / v.length; });
-      list.push({ v: v, f: s.f, s: s.s, mid: mid, both: s.both, off: off, quiet: s.s === 'lit', d: mid[0] * view[0] + mid[1] * view[1] + mid[2] * view[2] });
+      list.push({ v: v, f: s.f, s: s.s, mid: mid, both: s.both, off: off, quiet: s.s === 'lit' || s.face, d: mid[0] * view[0] + mid[1] * view[1] + mid[2] * view[2] + (s.face ? 9 * k : 0) });
     });
     p.now = list.sort(function (a, b) { return a.d - b.d; });
     p.view = view; p.deep = at.x * Math.sin(cam.yaw) + at.y * Math.cos(cam.yaw);
@@ -255,43 +261,97 @@
     while (list.length < 64) { var x = roll() * far, y = roll() * far; if (Math.abs(x) > geo.board / 2 + 12 || Math.abs(y) > geo.board / 2 + 12) list.push([x, y]); }
     return list;
   }
+  /* ---------- the ground: a texture that fills the view and turns with the camera ---------- */
+  var textures = {};
+  function shadeOf(delta, f) {                                    // the place's own ground shade, moved by delta
+    var b = clamp(here.base + delta * (col.dark ? 2.6 : 1), 0, 1);
+    if (col.dark) return 'hsl(' + col.hue + ',' + (col.sat ? 24 : 0) + '%,' + clamp((6 + 11 * b) * (f || 1), 1, 40).toFixed(1) + '%)';
+    return paint(b, f || 1);
+  }
+  var TEX = {                                                     // each draws one 192 px tile, which covers 96 units of ground
+    grass: function (g, R, mark) { fill(g, shadeOf(0)); for (var i = 0; i < 520; i++) mark(R() * 192, R() * 192, function (x, y) { g.strokeStyle = shadeOf(R() < 0.5 ? -0.07 : 0.05); g.lineWidth = 1.6; g.beginPath(); g.moveTo(x - 2.5, y - 4.5); g.lineTo(x, y); g.lineTo(x + 2.5, y - 4.5); g.stroke(); }); dots(g, R, mark, 16, 2.2, paint('a+', 1), col.dark ? 0.35 : 0.75); },
+    meadow: function (g, R, mark) { fill(g, shadeOf(-0.08)); for (var i = 0; i < 380; i++) mark(R() * 192, R() * 192, function (x, y) { g.strokeStyle = shadeOf(R() < 0.6 ? -0.16 : -0.02); g.lineWidth = 1.4; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 5 * (R() - 0.5), y - 5); g.stroke(); }); dots(g, R, mark, 40, 1.6, shadeOf(-0.2), 1); },
+    field: function (g, R, mark) { fill(g, shadeOf(-0.03)); for (var y = 0; y < 192; y += 24) { g.fillStyle = shadeOf(-0.12); g.fillRect(0, y, 192, 10); for (var x = 4; x < 192; x += 8) { g.fillStyle = shadeOf(0.06); g.beginPath(); g.arc(x + (y / 24 % 2) * 4, y + 5, 2.4, 0, TURN); g.fill(); } } },
+    path: function (g, R, mark) { fill(g, shadeOf(0.07)); dots(g, R, mark, 260, 2.4, shadeOf(-0.02), 1); dots(g, R, mark, 160, 1.6, shadeOf(0.15), 1); },
+    cobble: function (g, R) { fill(g, shadeOf(-0.14)); for (var y = 0; y < 192; y += 24) for (var x = 0; x < 216; x += 24) { var o = (y / 24 % 2) * 12; g.fillStyle = shadeOf(-0.04 + R() * 0.09); box(g, x - o + 2, y + 2, 20, 4); g.fill(); g.fillStyle = shadeOf(0.06 + R() * 0.04); g.fillRect(x - o + 5, y + 4, 12, 2); } },
+    plank: function (g, R) { fill(g, shadeOf(-0.2)); for (var y = 0; y < 192; y += 16) { var cut = R() * 192; [cut - 192, cut].forEach(function (x0) { g.fillStyle = shadeOf(-0.05 + R() * 0.07); g.fillRect(x0 + 1, y + 1, 190, 14); }); g.fillStyle = shadeOf(-0.22); g.fillRect(cut, y, 2, 16); g.fillStyle = shadeOf(0.04); g.fillRect(0, y + 1, 192, 1.5); } },
+    water: function (g, R, mark) { fill(g, shadeOf(-0.06)); for (var i = 0; i < 70; i++) mark(R() * 192, R() * 192, function (x, y) { g.strokeStyle = i % 3 ? shadeOf(0.1) : shadeOf(-0.14); g.lineWidth = 2; g.lineCap = 'round'; g.beginPath(); g.moveTo(x - 7, y); g.quadraticCurveTo(x - 3.5, y - 3, x, y); g.quadraticCurveTo(x + 3.5, y + 3, x + 7, y); g.stroke(); }); },
+    steel: function (g, R) { fill(g, shadeOf(-0.12)); g.strokeStyle = shadeOf(-0.24); g.lineWidth = 2; for (var i = 0; i <= 192; i += 12) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 192); g.stroke(); } g.strokeStyle = shadeOf(-0.02); g.lineWidth = 1; for (i = 0; i <= 192; i += 48) { g.beginPath(); g.moveTo(0, i); g.lineTo(192, i); g.stroke(); } },
+    asphalt: function (g, R, mark) { fill(g, shadeOf(-0.26)); dots(g, R, mark, 900, 1, shadeOf(-0.34), 1); dots(g, R, mark, 500, 1, shadeOf(-0.16), 1); cracks(g, R, shadeOf(-0.36), 3); },
+    rock: function (g, R, mark) { fill(g, shadeOf(-0.04)); dots(g, R, mark, 70, 3.5, shadeOf(-0.12), 1); dots(g, R, mark, 70, 2.6, shadeOf(0.06), 1); cracks(g, R, shadeOf(-0.18), 9); },
+    sand: function (g, R, mark) { fill(g, shadeOf(0.02)); g.strokeStyle = shadeOf(-0.06); g.lineWidth = 1.6; for (var y = 6; y < 192; y += 16) { g.beginPath(); for (var x = 0; x <= 192; x += 8) g.lineTo(x, y + Math.sin(x / 192 * TURN * 3 + y) * 3); g.stroke(); } dots(g, R, mark, 220, 1.1, shadeOf(-0.1), 1); },
+    snow: function (g, R, mark) { fill(g, shadeOf(0.05)); for (var i = 0; i < 14; i++) mark(R() * 192, R() * 192, function (x, y) { g.fillStyle = shadeOf(-0.04); g.globalAlpha = 0.5; g.beginPath(); g.ellipse(x, y, 22, 7, 0, 0, TURN); g.fill(); g.globalAlpha = 1; }); dots(g, R, mark, 60, 1.2, '#ffffff', 0.9); },
+    moon: function (g, R, mark) { fill(g, shadeOf(0)); for (var i = 0; i < 20; i++) { var r = 3 + R() * 11; mark(R() * 192, R() * 192, function (x, y) { g.fillStyle = shadeOf(-0.09); g.beginPath(); g.arc(x, y, r, 0, TURN); g.fill(); g.strokeStyle = shadeOf(0.07); g.lineWidth = 1.6; g.beginPath(); g.arc(x + 0.8, y + 0.8, r, 0.2, 2.9); g.stroke(); }); } dots(g, R, mark, 200, 1, shadeOf(-0.12), 1); },
+    cloud: function (g, R, mark) { fill(g, shadeOf(-0.07)); for (var i = 0; i < 16; i++) mark(R() * 192, R() * 192, function (x, y) { g.fillStyle = shadeOf(0.1); g.globalAlpha = 0.85; [[0, 0, 12], [11, 3, 9], [-10, 3, 8], [4, -6, 8]].forEach(function (b) { g.beginPath(); g.arc(x + b[0], y + b[1], b[2], 0, TURN); g.fill(); }); g.globalAlpha = 1; }); },
+    lava: function (g, R, mark) { fill(g, shadeOf(-0.3)); dots(g, R, mark, 120, 2.6, shadeOf(-0.38), 1); g.shadowColor = paint('lit', 1); g.shadowBlur = 8; cracks(g, R, paint('lit', 1), 7); g.shadowBlur = 0; },
+    zen: function (g, R) { fill(g, shadeOf(0.04)); g.strokeStyle = shadeOf(-0.07); g.lineWidth = 1.5; for (var y = 3; y < 192; y += 8) { g.beginPath(); for (var x = 0; x <= 192; x += 6) g.lineTo(x, y + Math.sin(x / 192 * TURN * 2) * 2); g.stroke(); } },
+    checker: function (g) { for (var y = 0; y < 192; y += 24) for (var x = 0; x < 192; x += 24) { g.fillStyle = (x + y) / 24 % 2 ? shadeOf(0.06) : paint('a', col.dark ? 0.7 : 1.05); g.fillRect(x, y, 24, 24); } }
+  };
+  function fill(g, c) { g.fillStyle = c; g.fillRect(0, 0, 192, 192); }
+  function dots(g, R, mark, n, r, c, a) { g.fillStyle = c; g.globalAlpha = a; for (var i = 0; i < n; i++) { var s = r * (0.6 + R() * 0.8); mark(R() * 192, R() * 192, function (x, y) { g.beginPath(); g.arc(x, y, s, 0, TURN); g.fill(); }); } g.globalAlpha = 1; }
+  function cracks(g, R, c, n) { g.strokeStyle = c; g.lineWidth = 2; g.lineJoin = 'round'; for (var i = 0; i < n; i++) { var x = R() * 192, y = R() * 192, a = R() * TURN; g.beginPath(); g.moveTo(x, y); for (var k = 0; k < 6; k++) { a += (R() - 0.5) * 1.4; x = clamp(x + Math.cos(a) * 12, 2, 190); y = clamp(y + Math.sin(a) * 12, 2, 190); g.lineTo(x, y); } g.stroke(); } }
+  function texture(kind) {
+    var key = kind + here.base + col.hue + col.dark + col.sat + col.accent;
+    if (textures[key]) return textures[key];
+    var c = document.createElement('canvas'), g = c.getContext('2d'), seed = kind.length * 977 + 13;
+    c.width = c.height = 192;
+    var R = function () { seed = seed * 16807 % 2147483647; return seed / 2147483647; };
+    var mark = function (x, y, draw) {                            // draws near the edges twice, so the tiles join without a seam
+      for (var dx = -192; dx <= 192; dx += 192) for (var dy = -192; dy <= 192; dy += 192) if (x + dx > -30 && x + dx < 222 && y + dy > -30 && y + dy < 222) draw(x + dx, y + dy);
+    };
+    (TEX[kind] || TEX.grass)(g, R, mark);
+    return (textures[key] = c);
+  }
+  function lay(g, kind, t) {                                      // the current path, filled with a texture that lies on the ground
+    var p = g.createPattern(texture(kind), 'repeat');
+    if (p.setTransform && window.DOMMatrix) p.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0]));
+    g.fillStyle = p; g.fill('evenodd');
+  }
+  function bandPath(g, from, to) {
+    var h = geo.board / 2, k = cam.ground > 0.5 ? 1 : clamp(Math.max(cam.n, cam.s), 0.35, 1), a = h + from * k, b = h + to * k;
+    g.beginPath(); trace(g, -b, -b, b * 2, 12 + to * k * 0.5);
+    if (from > 0) trace(g, -a, -a, a * 2, 12 + from * k * 0.5);
+  }
   function drawGround(g, time) {
-    var r = radius(), i, t = alive ? time / 1000 : 0, half = geo.board / 2;
-    g.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if (cam.ground < 1) { g.globalAlpha = 1 - cam.ground; g.fillStyle = groundColor(); g.fillRect(0, 0, W, H); g.globalAlpha = 1; }
-    if (here.kind === 'stars') {
-      g.fillStyle = paint(col.dark ? 1 : 0.45, 1);
-      for (i = 0; i < 44; i++) { var x = (i * 97.3 % 100) / 100 * W, y = (i * 57.7 % 100) / 100 * H; g.globalAlpha = cam.ground * (0.25 + 0.5 * Math.abs(Math.sin(t * 0.7 + i * 2.1))); g.beginPath(); g.arc(x, y, i % 5 ? 1.1 : 1.9, 0, TURN); g.fill(); }
-      g.globalAlpha = 1;
-    }
-    if (cam.ground > 0.01) {
-      g.globalAlpha = cam.ground;
-      if (here.kind === 'sky') { g.fillStyle = groundColor(0.88); for (i = 0; i < 18; i++) { var a = i / 18 * TURN; plane(g, Math.cos(a) * r * 0.94, Math.sin(a) * r * 0.94, -SLAB - 10); g.beginPath(); g.arc(0, 0, 50 + i % 3 * 10, 0, TURN); g.fill(); } }
-      for (i = 10; i >= 0; i -= 2) { plane(g, 0, 0, -SLAB - i); g.beginPath(); g.arc(0, 0, r, 0, TURN); g.fillStyle = groundColor(i ? 0.72 : 1); g.fill(); }
-      g.globalAlpha = 1;
-    }
-    if (here.kind === 'sea') {
-      g.strokeStyle = col.dark ? paint(0.62, 1) : paint(here.base + 0.24, 1); g.lineWidth = 2; g.lineCap = 'round';
-      waves.forEach(function (w, n) {
-        var k = w[1] < -half ? cam.n : w[1] > half ? cam.s : 1, y = k === 1 ? w[1] : Math.sign(w[1]) * (half + (Math.abs(w[1]) - half) * k);
-        if (cam.ground > 0.5 && Math.hypot(w[0], y) > r - 14) return;
-        plane(g, w[0] + 3 * Math.sin(t * 0.8 + n), y, -SLAB); g.globalAlpha = 0.2 + 0.7 * Math.abs(Math.sin(t * 0.6 + n * 1.3));
-        g.beginPath(); g.moveTo(-9, 0); g.quadraticCurveTo(-4.5, -4, 0, 0); g.quadraticCurveTo(4.5, 4, 9, 0); g.stroke();
-      });
-      g.globalAlpha = 1;
-    }
+    var t = alive ? time / 1000 : 0, faint = 1 - (1 - cam.ground) * 0.55;  // in a game the texture is calmer, so the controls stay easy to read
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = shadeOf(here.ground === 'water' ? -0.06 : 0); g.fillRect(0, 0, W, H);
+    plane(g, 0, 0, -SLAB); g.globalAlpha = faint; g.beginPath(); g.rect(-4000, -4000, 8000, 8000); lay(g, here.ground, t);
+    here.zones.forEach(function (z) {
+      plane(g, 0, 0, -SLAB); bandPath(g, z[0], z[1]); lay(g, z[2], t);
+      g.lineWidth = 2; g.strokeStyle = shadeOf(-0.2); g.stroke();
+    });
+    g.globalAlpha = 1;
     if (here.kind === 'road') {
       var e = roadWay('e'), n = roadWay('n'), s = roadWay('s');
       plane(g, 0, 0, -SLAB); g.lineJoin = 'round';
-      g.beginPath(); g.rect(-e, -n, e * 2, n + s); g.lineWidth = 20 * Math.max(0.4, Math.min(cam.n, cam.s, 1)); g.strokeStyle = groundColor(0.66); g.stroke();
+      g.beginPath(); g.rect(-e, -n, e * 2, n + s); g.lineWidth = 22 * Math.max(0.4, Math.min(cam.n, cam.s, 1)); g.strokeStyle = shadeOf(-0.3); g.stroke();
       g.setLineDash([9, 8]); g.lineWidth = 1.6; g.strokeStyle = paint(col.dark ? 0.8 : 1, 1); g.stroke(); g.setLineDash([]);
     }
+  }
+  /* The ground only changes when the camera moves, so while it is still it is drawn once and reused. */
+  var groundCanvas = null, groundKey = '', groundReady = false, shadeNode = null, shadeKey = '';
+  function groundLayer(g, time) {
+    if (g !== ctx) { drawGround(g, time); return; }               // small previews draw it directly
+    var key = [cam.x, cam.y, cam.k, cam.yaw, cam.tilt, cam.n, cam.s, cam.e, cam.ground, W, H, dpr, theme, col.accent, col.dark].join();
+    if (key !== groundKey) { groundKey = key; groundReady = false; drawGround(g, time); return; }
+    if (!groundReady) {
+      groundCanvas = groundCanvas || document.createElement('canvas');
+      groundCanvas.width = canvas.width; groundCanvas.height = canvas.height;
+      drawGround(groundCanvas.getContext('2d'), time); groundReady = true;
+    }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(groundCanvas, 0, 0);
+  }
+  function vignette() {                                           // the edges of the view fall into soft shade, so the eye rests on the board. A CSS layer: free to draw.
+    if (!shadeNode) return;
+    var key = Math.round(cam.x) + ',' + Math.round(cam.y) + ',' + cam.ground.toFixed(2);
+    if (key === shadeKey) return;
+    shadeKey = key; shadeNode.style.setProperty('--vx', Math.round(cam.x) + 'px'); shadeNode.style.setProperty('--vy', Math.round(cam.y) + 'px'); shadeNode.style.opacity = cam.ground.toFixed(2);
   }
   function drawWorld(g, time, moving) {
     var all = gone.concat(props);
     if (!here) return;
     all.forEach(function (p) { solve(p, time); });
-    drawGround(g, time);
+    groundLayer(g, time);
     drawRings(g, time);
     all.forEach(function (p) { if (p.flat) drawProp(g, p); });
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = col.dark ? 'rgba(0,0,0,.45)' : 'rgba(0,0,0,.2)';
@@ -314,6 +374,7 @@
     }
     all.forEach(function (p) { if (inFront(p.side)) drawProp(g, p); });
     drawBits(g, time);
+    if (g === ctx) vignette();
   }
 
   /* ---------- tiles in motion ---------- */
@@ -503,7 +564,7 @@
     else if (h.cell != null) {                                    // an empty hole gets a tile
       drop(h.cell, demo ? demo.grid[h.cell] : 1 + Math.random() * 9 | 0, false, 0); tiles[h.cell].mine = true; fx('hover');
     } else {                                                      // the ground ripples, and everything near it feels that
-      var g = h.ground, sea = here.kind === 'sea';
+      var g = h.ground, sea = here.ground === 'water';
       rings.push({ x: g[0], y: g[1], at: time }); fx(sea ? 'splash' : 'thump');
       if (sea) scatter({ n: 7, z: 2, spread: 26, up: 70, fall: 170, r: 1.8, s: 1 }, g[0], g[1], -SLAB, 1);
       props.forEach(function (p) { var a = spot(p, time), d = Math.hypot(a.x - g[0], a.y - g[1]); if (d < 130 && !p.hover) bounce(p, 12 - d * 0.07, d * 3.5); });
@@ -565,7 +626,7 @@
 
   root.Scene = {
     init: function (node, pad, makeGrid, quiet, sound) {
-      canvas = node; ctx = node.getContext('2d'); still = document.createElement('canvas'); stillCtx = still.getContext('2d');
+      canvas = node; ctx = node.getContext('2d'); shadeNode = document.getElementById('vignette'); still = document.createElement('canvas'); stillCtx = still.getContext('2d');
       newGrid = makeGrid; calm = quiet; fx = sound; tiles = new Array(81).fill(null);
       listen(pad);
       document.addEventListener('visibilitychange', wake);
@@ -591,7 +652,7 @@
     /* Still scenery saves battery. */
     animate: function (yes) { alive = yes && !calm; dirty = true; wake(); },
     colors: function (c) { col = c; learn(c.accent); dirty = true; wake(); },
-    on: function (yes) { on = yes; canvas.hidden = !yes; if (yes) { dirty = true; prev = now(); wake(); } else { hand = null; clearTimeout(timer); } },
+    on: function (yes) { on = yes; canvas.hidden = !yes; if (shadeNode) shadeNode.hidden = !yes; if (yes) { dirty = true; prev = now(); wake(); } else { hand = null; clearTimeout(timer); } },
     /* Scenery for a difficulty. The old one shrinks away while the new one pops up. */
     theme: function (d, n, instant) {
       if (theme === d + '/' + n) return;
