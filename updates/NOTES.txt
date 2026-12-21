@@ -1,6 +1,6 @@
-New, cuter animated pictures that fill their circle
-Redesigned frames: Pearls, Candy, Bloom, Hive, Crystal, Waves, Flames and Comet
-Gold, Silver, Prism and the other special colors each move in their own way
-Places come alive: trains, animals, boats, birds and planes travel round the board
-Nothing stands on the tracks or in the animals' way any more
-The Awards screen is now called Awards everywhere
+Softer, clicky sounds for turning the view, starting a game and opening menus
+The coin now takes your equipped color
+Numbers on the tiles stay exactly the same while tiles bounce
+Testing versions have a Tester mode that lends you every item until you restart the game
+New, cuter animated pictures and redesigned frames
+Places come alive with trains, animals, boats, birds and planes

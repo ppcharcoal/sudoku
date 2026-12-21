@@ -34,7 +34,9 @@
   function item(kind, id) { return KINDS[kind].filter(function (x) { return x.id === id; })[0]; }
   function prize(kind, id) { return E.ACHS.filter(function (a) { return a[kind] === id; })[0]; }
   /* May this be used? Free things, achievements earned, and things bought. */
+  var tester = false;                                                       // testing builds: everything for a while, never saved
   function owns(kind, id) {
+    if (tester && id !== 'random') return true;
     if (kind === 'place') { var d = +String(id)[0]; return id === 'random' || (d < 5 ? S.beaten[d] > 0 : S.owned.indexOf(id) >= 0); }
     if (kind === 'avatar' && (typeof id === 'number' || id === 'photo')) return true;
     var x = item(kind, id); if (!x) return false;
@@ -67,7 +69,7 @@
     if (moved[S.accent]) S.accent = moved[S.accent];
     award(); save();
   }
-  ['accent', 'frame', 'avatar'].forEach(function (k) { if (!owns(k, S[k])) S[k] = k === 'accent' ? 'mono' : k === 'frame' ? 'none' : 0; });
+  ['accent', 'frame', 'avatar'].forEach(function (k) { if (!owns(k, S[k])) { S[k] = k === 'accent' ? 'mono' : k === 'frame' ? 'none' : 0; save(); } });   // also puts back what tester mode lent
 
   /* ---------- formatting ---------- */
   function clock(ms) {
@@ -348,6 +350,29 @@
       box.appendChild(b);
     });
     $('updWhich').textContent = S.channel === 'testing' ? 'Testing versions arrive first and may have bugs.' : 'Release versions are finished and approved.';
+    var tb = $('testerBox'); tb.hidden = S.channel !== 'testing'; tb.textContent = '';
+    if (S.channel === 'testing') {
+      tb.appendChild(el('h2', '', 'Tester mode'));
+      var seg = el('div', 'segment pair');
+      [[false, 'Off'], [true, 'On']].forEach(function (t) {
+        var b = el('button', '', t[1]); b.setAttribute('aria-pressed', tester === t[0]);
+        b.onclick = function () { if (tester !== t[0]) testMode(t[0]); };
+        seg.appendChild(b);
+      });
+      tb.appendChild(seg);
+      tb.appendChild(el('p', 'note', tester ? 'Every color, picture, frame and place is yours to try. They go away when you turn this off or restart the game.' : 'Lends you every item to try. Nothing is bought or kept: it all goes away when you restart the game.'));
+    }
+  }
+  /* Tester mode lends every item. Turning it off, or restarting, puts back what was really yours. */
+  function testMode(on) {
+    tester = on;
+    if (!on) {
+      ['accent', 'frame', 'avatar'].forEach(function (k) { if (!owns(k, S[k])) S[k] = k === 'accent' ? 'mono' : k === 'frame' ? 'none' : 0; });
+      if (S.place !== 'random' && !owns('place', S.place)) S.place = 'random';
+      save();
+    }
+    sfx(on ? 'unlock' : 'close'); haptic('tick');
+    applyTheme(); renderProfile(); renderShop(); renderPlaces(); renderUpdates();
   }
   function updState(busy, say) { updBusy = busy; updSay = say; renderUpdates(); }
   $('updCheck').onclick = function () {

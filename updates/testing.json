@@ -1,16 +1,16 @@
 {
- "version": "2.7",
- "code": 9,
+ "version": "2.8",
+ "code": 10,
  "shell": 1,
- "size": 355548,
- "sha256": "40eb9e39cd2561ddd6108fc215ffa47406dfc95d03eb8ae11f8a7ceb596f5b08",
- "signature": "R5WIywdsYc7OWZr0Vwhp+Erq9uKJOzAx2oc+PcJBc8xNiz1vQ5/jwCJbFKsa8i/Y6shnhK2zXTXfZhQ7ZodRU+YAoNricJLKwhRS2J3D1bwMh09Il+9zrz4NuUqQoVcfm7Y4oGvCHlN4sPNgYP3tH/QsCewFrQ4Rymhv4vuzp+RnhN7n2CNXw9rmFiz7Srlr79HWxwbOTOrh4NUjdNNLEjaIIGVdp07fYFkcEmA5mSeogalFZ0Qnqxr4Cgnp3Famv3RIgWWzaaB+QfrXwX3ffPy2KLROOTYCqWAANidMCoFMKDmQVWWsJHNZ522RAneoHquZYWxlsUlsD03+FbcpMg==",
+ "size": 359079,
+ "sha256": "b48d45d86957fdbaa08d6dba9b18105afdde449e8ae483576a1f8c9d6c72bd40",
+ "signature": "QFYYSYxHJejy5vMMooZp3pFuzqt0Uv6Mi71iGE9/aB7uU6hohNdV4zbW+dOb717C5YZ3wpi9btorKWu55nUyFXzn+ZQoRhH68FHjA8vjDs366BWlDKBkqeghFWLAXRFhV4SWnIuSfBbMUuRcdxyb4D45Pe9JRMts/H6B1cwkJASE6NcHIk8kp1OtLklc6sMIHj8eA26XH7+5W0z//bKrmO25ursBAGtyGqmSz7v1bIhcQGtTSN2TNWs/vMuuZNK1spzStohLLeCi7rYKp3ii6hJSwHSIjWHtv8lenAZhdSJHwhZmuuZUlzS098YfVjXJSLNLQi3y1NHwl1Y+GYBczA==",
  "notes": [
-  "New, cuter animated pictures that fill their circle",
-  "Redesigned frames: Pearls, Candy, Bloom, Hive, Crystal, Waves, Flames and Comet",
-  "Gold, Silver, Prism and the other special colors each move in their own way",
-  "Places come alive: trains, animals, boats, birds and planes travel round the board",
-  "Nothing stands on the tracks or in the animals' way any more",
-  "The Awards screen is now called Awards everywhere"
+  "Softer, clicky sounds for turning the view, starting a game and opening menus",
+  "The coin now takes your equipped color",
+  "Numbers on the tiles stay exactly the same while tiles bounce",
+  "Testing versions have a Tester mode that lends you every item until you restart the game",
+  "New, cuter animated pictures and redesigned frames",
+  "Places come alive with trains, animals, boats, birds and planes"
  ]
 }

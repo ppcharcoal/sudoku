@@ -59,9 +59,22 @@
     for (var h = sunk ? THICK : 0; h < THICK; h += 1.25) { plane(g, x + n[0] * h, y + n[1] * h, z + n[2] * h, u, v); box(g, -c / 2, -c / 2, c, 5); g.fill(); }
     plane(g, x + n[0] * THICK, y + n[1] * THICK, z + n[2] * THICK, u, v);
     box(g, -c / 2, -c / 2, c, 5); g.fillStyle = t.fixed ? col.fixed : col.tile; g.fill();
-    g.fillStyle = t.fixed ? col.ink : col.accent;
-    g.fillText(t.v, 0, c * 0.64 * 0.35);
+    digit(g, t.v, t.fixed ? col.ink : col.accent, c);
     g.globalAlpha = 1;
+  }
+  /* Each number is drawn once into a small picture and reused, so it looks exactly the same whether the board is
+     still, moving or bouncing. Text drawn straight onto a tilted canvas comes out a little different each way. */
+  var digits = {};
+  function digit(g, v, color, c) {
+    var px = c * 0.64, k = Math.max(1, Math.ceil(cam.k * dpr * 2)), key = v + color + px.toFixed(1) + '/' + k, d = digits[key];
+    if (!d) {
+      if (Object.keys(digits).length > 400) digits = {};
+      d = document.createElement('canvas'); d.width = Math.ceil(px * k); d.height = Math.ceil(px * 1.2 * k);
+      var q = d.getContext('2d'); q.scale(k, k); q.font = '700 ' + px + 'px "Overpass Variable", sans-serif'; q.textAlign = 'center'; q.textBaseline = 'alphabetic';
+      q.fillStyle = color; q.fillText(v, px / 2, px * 0.6 + px * 0.35);
+      digits[key] = d;
+    }
+    g.drawImage(d, -px / 2, -px * 0.6, px, px * 1.2);
   }
   function rest(t) { return t.fixed ? -THICK : -THICK + 3; }
   function font(g) { g.font = '700 ' + geo.cell * 0.64 + 'px "Overpass Variable", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; }
@@ -656,11 +669,11 @@
       if (!hand.way) {
         if (Math.max(ax, ay) < 9) return;
         hand.way = hand.tiles ? 'tiles' : 'spin';
-        if (hand.way === 'spin') fx('open'); else playTile(hand.cell);
+        if (hand.way === 'spin') { fx('grab'); hand.turned = 0; } else playTile(hand.cell);
       }
       if (hand.way === 'tiles') {                                 // sliding over the board plays its tiles like a xylophone
         for (var i = 1, n = Math.ceil(Math.hypot(dx, dy) / 8); i <= n; i++) { var c = under(hand.x + dx * i / n, hand.y + dy * i / n); if (c && c.cell != null && c.cell !== hand.cell) { hand.cell = c.cell; playTile(c.cell); } }
-      } else { var a = -dx / (radius() * cam.k); cam.yaw += a; speed = speed * 0.5 + a / dt * 0.5; cam.tilt = clamp(cam.tilt - dy * 0.004, 0.3, 1.22); }
+      } else { var a = -dx / (radius() * cam.k); cam.yaw += a; hand.turned += a; if (Math.abs(hand.turned) > 0.3) { hand.turned = 0; fx('tick'); } speed = speed * 0.5 + a / dt * 0.5; cam.tilt = clamp(cam.tilt - dy * 0.004, 0.3, 1.22); }
       hand.x = e.clientX; hand.y = e.clientY; hand.t = time; wake();
     });
     var up = function (e) {
@@ -700,7 +713,7 @@
       newGrid = makeGrid; calm = quiet; fx = sound; tiles = new Array(81).fill(null);
       listen(pad);
       document.addEventListener('visibilitychange', wake);
-      if (document.fonts) document.fonts.load('700 20px "Overpass Variable"').then(function () { dirty = true; wake(); });
+      if (document.fonts) document.fonts.load('700 20px "Overpass Variable"').then(function () { digits = {}; boardOld = true; dirty = true; wake(); });
     },
     size: function (b, cell) {
       geo.board = b; geo.cell = cell; dpr = Math.min(2, devicePixelRatio || 1); W = innerWidth; H = innerHeight;
