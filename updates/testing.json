@@ -1,16 +1,16 @@
 {
- "version": "2.6",
- "code": 8,
+ "version": "2.7",
+ "code": 9,
  "shell": 1,
- "size": 302434,
- "sha256": "cefcdee70a7701bc8b38838cb4dc03a4cf3d8ab8fc744c3236d892b4cfadc375",
- "signature": "SxXm9mz3AL89ZomMMxxa/Nsi2h7yWPwDBCstWBWHS2JyYp9bFHQbcAaelin8MtXy2N/yrtpoYL2sAT8GJCF60TgSDuMgAznhNHASxYRpd+t3nHt+9bz34iyc0hyhgECV8veswEJMm7gAFIoJPDeAZ5755u+ruUlzRZKVKOyfY78OuzWzhaWAGV2GAKXTTPoh0StWAr44K+vkGDBpUl9cQS/T6ebaZzFKD91wFDECmqj+v7Kwp2wsiGKwhrYxlxxVFGuEkCx9+ojB6bUacl6nFJjiJpdkcfhLBY5+6uUjlrKwFiAKskP4fHH/5a8FYiazGSWye27bHRoc4vX8+wZ3pw==",
+ "size": 355548,
+ "sha256": "40eb9e39cd2561ddd6108fc215ffa47406dfc95d03eb8ae11f8a7ceb596f5b08",
+ "signature": "R5WIywdsYc7OWZr0Vwhp+Erq9uKJOzAx2oc+PcJBc8xNiz1vQ5/jwCJbFKsa8i/Y6shnhK2zXTXfZhQ7ZodRU+YAoNricJLKwhRS2J3D1bwMh09Il+9zrz4NuUqQoVcfm7Y4oGvCHlN4sPNgYP3tH/QsCewFrQ4Rymhv4vuzp+RnhN7n2CNXw9rmFiz7Srlr79HWxwbOTOrh4NUjdNNLEjaIIGVdp07fYFkcEmA5mSeogalFZ0Qnqxr4Cgnp3Famv3RIgWWzaaB+QfrXwX3ffPy2KLROOTYCqWAANidMCoFMKDmQVWWsJHNZ522RAneoHquZYWxlsUlsD03+FbcpMg==",
  "notes": [
-  "A new name and icon: S!. Install the APK to see them on your home screen",
-  "A shop: earn coins with every win and spend them on colors, pictures, frames and places",
-  "10 new achievements, with animated and textured rewards like a Gold color and a Diamond gem frame",
-  "Animated profile pictures",
-  "Every place now fills the whole view, with textured ground, paths and more around the board",
-  "Fixed parts of the scenery drawing in front of each other when the view turns"
+  "New, cuter animated pictures that fill their circle",
+  "Redesigned frames: Pearls, Candy, Bloom, Hive, Crystal, Waves, Flames and Comet",
+  "Gold, Silver, Prism and the other special colors each move in their own way",
+  "Places come alive: trains, animals, boats, birds and planes travel round the board",
+  "Nothing stands on the tracks or in the animals' way any more",
+  "The Awards screen is now called Awards everywhere"
  ]
 }

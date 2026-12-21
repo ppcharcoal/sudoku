@@ -104,7 +104,28 @@
 
   /* ---------- scenery ---------- */
   function roadWay(side) { return geo.board / 2 + (side === 'n' ? 23 * cam.n : side === 's' ? 23 * cam.s : 23 * cam.e + 60 * (1 - cam.e)); }
+  /* A loop round the board: a square with round corners, D from the middle. u: 0 to 1 round it. Gives x, y and heading. */
+  function loopAt(D, rc, u) {
+    var L = 2 * (D - rc), arc = Math.PI / 2 * rc, s = (((u % 1) + 1) % 1) * 4 * (L + arc), i = Math.floor(s / (L + arc)), x, y, a;
+    s -= i * (L + arc);
+    if (s < L) { x = -D + rc + s; y = -D; a = 0; }
+    else { a = (s - L) / rc; x = D - rc + rc * Math.sin(a); y = -D + rc - rc * Math.cos(a); }
+    for (var j = 0; j < i; j++) { var t = x; x = -y; y = t; }
+    return [x, y, a + i * Math.PI / 2];
+  }
+  function loopSize(d, rc) { var k = clamp(Math.min(cam.n, cam.s, cam.e), 0.35, 1), D = geo.board / 2 + d * k; return { D: D, rc: Math.max(1, Math.min(rc * k, D - 1)), k: k }; }
+  function spotLoop(p, time) {
+    var o = p.loop, z = loopSize(o.d, o.rc), t = alive ? (time || 0) / 1000 : 0, P = 4 * (2 * (z.D - z.rc) + Math.PI / 2 * z.rc);
+    var q = loopAt(z.D, z.rc, o.at + (t * o.v - o.gap) / P);
+    p.turn = q[2] + (o.v < 0 ? Math.PI : 0);
+    p.side = Math.abs(q[1]) >= Math.abs(q[0]) ? (q[1] < 0 ? 'n' : 's') : (q[0] > 0 ? 'e' : 'w');
+    var up = o.up ? o.up + 3 * Math.sin(t * 1.1 + p.phase) : 0;
+    if (p.trot && alive) up += p.trot * Math.abs(Math.sin(t * 9 + p.phase));
+    if (p.float && alive) up += 1.5 * p.float * Math.sin(t * 1.5 + p.phase);
+    return { x: q[0], y: q[1], k: z.k * (o.up ? 1.25 : 1.45), up: up };
+  }
   function spot(p, time) {                                        // where a thing stands, its size, and how high it floats
+    if (p.loop) return spotLoop(p, time);
     var half = geo.board / 2, k = p.side === 'n' ? cam.n : p.side === 's' ? cam.s : cam.e, road = p.place.kind === 'road', t = (time || 0) / 1000;
     var near = 12 + p.r + (road && !p.drive ? 24 : 0), tall = (p.h + (p.hover || 0)) * 0.5;
     var a = p.side === 's' ? Math.max(near, 12 + p.r * 0.6 + (p.flat ? 0 : tall)) : near, b = p.side === 's' ? BAND - p.r : BAND - p.r - tall;
@@ -135,7 +156,7 @@
   function solve(p, time) {
     var m = motion(p, time), at = spot(p, time), k = m ? at.k * m.k : 0;
     p.now = null;
-    if (p.far) k *= clamp(cam.ground * 1.6 - 0.3, 0, 1);
+    if (p.far || (p.loop && p.loop.near)) k *= clamp(cam.ground * 1.6 - 0.3, 0, 1);
     if (k <= 0.02) return;
     var seen = point(at.x, at.y, -SLAB);
     if (seen[0] < -110 || seen[0] > W + 110 || seen[1] < -150 || seen[1] > H + 110) return;
@@ -153,6 +174,8 @@
       if (s.breathe) { var g = 1 + s.breathe * Math.sin(t * 1.8); return function (v) { return [v[0] * g, v[1] * g, v[2] * g]; }; }
       if (s.nod) { var h = 0.9 * Math.sin(t * 0.8) * s.nod; return function (v) { return [v[0] + h, v[1], v[2] + 0.4 * Math.sin(t * 1.6)]; }; }
       if (s.wag) { var q = Math.sin(t * 2.1) * 9 * s.wag * s.wag; return function (v) { return [v[0] + q, v[1], v[2]]; }; }
+      if (s.run) { var lg = Math.sin(t * 9 + s.ph) * 1.6; return function (v) { return [v[0] + lg * (1 - v[2] / s.run), v[1], v[2]]; }; }
+      if (s.flap) { var fl = Math.sin(t * 11 * s.flap); return function (v) { return [v[0], v[1], v[2] + Math.abs(v[1]) * 0.75 * fl]; }; }
       if (s.waddle) { var y = Math.sin(t * 4.5) * 0.07; return function (v) { return [v[0] + y * v[2], v[1], v[2]]; }; }
       return null;
     }
@@ -321,6 +344,19 @@
       g.lineWidth = 2; g.strokeStyle = shadeOf(-0.2); g.stroke();
     });
     g.globalAlpha = 1;
+    (here.tracks || []).forEach(function (tr) {                   // rails or a dirt way for the things that go round
+      var z = loopSize(tr.d, tr.rc);
+      function ring(off) { g.beginPath(); for (var i = 0; i <= 160; i++) { var q = loopAt(z.D + off, Math.max(1, z.rc + off), i / 160); if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); } g.closePath(); }
+      plane(g, 0, 0, -SLAB); g.lineJoin = 'round';
+      if (tr.rail) {
+        ring(0); g.lineWidth = 15 * z.k; g.strokeStyle = shadeOf(-0.1); g.stroke();
+        g.setLineDash([2.6 * z.k, 3.8 * z.k]); g.lineWidth = 12 * z.k; g.strokeStyle = col.dark ? shadeOf(0.12) : shadeOf(-0.32); g.stroke(); g.setLineDash([]);
+        [-3.6, 3.6].forEach(function (o) { ring(o * z.k); g.lineWidth = 1.5; g.strokeStyle = paint(col.dark ? 0.75 : 0.25, 1); g.stroke(); });
+      } else {
+        ring(0); g.lineWidth = 17 * z.k; g.strokeStyle = shadeOf(-0.14); g.stroke(); g.lineWidth = 13 * z.k; g.strokeStyle = shadeOf(0.08); g.stroke();
+        g.setLineDash([1.4, 5]); g.lineWidth = 7 * z.k; g.strokeStyle = shadeOf(-0.04); g.stroke(); g.setLineDash([]);
+      }
+    });
     if (here.kind === 'road') {
       var e = roadWay('e'), n = roadWay('n'), s = roadWay('s');
       plane(g, 0, 0, -SLAB); g.lineJoin = 'round';
@@ -347,9 +383,43 @@
     if (key === shadeKey) return;
     shadeKey = key; shadeNode.style.setProperty('--vx', Math.round(cam.x) + 'px'); shadeNode.style.setProperty('--vy', Math.round(cam.y) + 'px'); shadeNode.style.opacity = cam.ground.toFixed(2);
   }
+  /* Keeps the ways clear: anything standing on a track or in an animal's lane is left out, things that stand on
+     each other are thinned out, and flying things go higher than whatever they pass over. Worked out once per place. */
+  function tidy() {
+    if (props.tidy || !geo.board) return;
+    props.tidy = true;
+    var keep = { n: cam.n, s: cam.s, e: cam.e }, half = geo.board / 2, lanes = [];
+    cam.n = cam.s = cam.e = 1;
+    props.forEach(function (p) {
+      if (!p.loop || p.loop.air) return;
+      var o = p.loop, w = Math.max(o.wide, o.rail ? 8 : o.dirt ? 9 : 0) + 7;
+      if (!lanes.some(function (l) { return l.d === o.d && (l.w = Math.max(l.w, w)); })) lanes.push({ d: o.d, rc: o.rc, w: w });
+    });
+    function gap(x, y, l) {                                       // how far a point is from the middle of a lane
+      var D = half + l.d, r = Math.min(l.rc, D - 1), qx = Math.abs(x) - (D - r), qy = Math.abs(y) - (D - r);
+      return Math.abs(Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r);
+    }
+    var still = props.filter(function (p) { return !p.loop; }), placed = [];
+    still.forEach(function (p) { var a = spot(p, 0); p.spotAt = [a.x, a.y]; });
+    still.sort(function (a, b) { return (a.far ? 1 : 0) - (b.far ? 1 : 0); });   // what stands near the board is kept first
+    var out = still.filter(function (p) {
+      var r = p.r * (p.thin ? 0.6 : 1);
+      if (!p.hover && lanes.some(function (l) { return gap(p.spotAt[0], p.spotAt[1], l) < l.w + r; })) return false;
+      if (p.far && placed.some(function (q) { return Math.hypot(q.spotAt[0] - p.spotAt[0], q.spotAt[1] - p.spotAt[1]) < r + q.r * 0.85; })) return false;
+      placed.push(p); return true;
+    });
+    props.forEach(function (p) {
+      if (!p.loop || !p.loop.air) return;
+      var top = 0; out.forEach(function (q) { if (gap(q.spotAt[0], q.spotAt[1], { d: p.loop.d, rc: p.loop.rc }) < q.r + 30) top = Math.max(top, q.h + (q.hover || 0)); });
+      p.loop.up = Math.max(p.loop.up, top + 14 + (p.h || 0) * 0.3);
+    });
+    props = out.concat(props.filter(function (p) { return p.loop; })); props.tidy = true;
+    cam.n = keep.n; cam.s = keep.s; cam.e = keep.e;
+  }
   function drawWorld(g, time, moving) {
-    var all = gone.concat(props);
     if (!here) return;
+    tidy();
+    var all = gone.concat(props);
     all.forEach(function (p) { solve(p, time); });
     groundLayer(g, time);
     drawRings(g, time);

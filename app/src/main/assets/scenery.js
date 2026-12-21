@@ -295,7 +295,89 @@
      { name: 'Zen garden', base: 0.9, n: 'pagoda bonsai lantern torii* bonsai', s: 'stones lantern pond bonsai lantern', e: 'torii bonsai stones', w: 'lantern pagoda stones' },
      { name: 'Carnival', base: 0.84, n: 'ferris stripetent* flag cart balloon', s: 'carousel cart stripetent lamp', e: 'stripetent* flag cart', w: 'cart carousel' }]
   ];
-  PLACES.forEach(function (row) { row.forEach(function (p) { var l = LOOK[p.name]; p.ground = l[0]; p.zones = l[1]; p.far = l[2]; }); });
+
+  /* ---------- life: things that travel round the board on a loop ----------
+     Each faces +x and is turned along its way. loop: { d: distance from the board's edge, v: speed,
+     at: where it starts (0 to 1 round the loop), gap: how far behind the one in front, up: flying height }. */
+  function legs(xs, ys, h, sh) { var p = []; xs.forEach(function (x) { ys.forEach(function (y) { p.push(mv(block(1.6, 1.6, 0, h, sh, x, y), { run: h, ph: x > 0 === y > 0 ? 0 : Math.PI })); }); }); return p; }
+  function wheel(r, w, x, y, zc, sh) {                             // a disc standing up, its axle across the way
+    var n = 10, v = [], f = [], i;
+    for (i = 0; i < n; i++) { var a = Math.PI * 2 * i / n; v.push([x + Math.cos(a) * r, y - w / 2, zc + Math.sin(a) * r]); }
+    for (i = 0; i < n; i++) { var b = Math.PI * 2 * i / n; v.push([x + Math.cos(b) * r, y + w / 2, zc + Math.sin(b) * r]); }
+    for (i = 0; i < n; i++) f.push([i, (i + 1) % n, n + (i + 1) % n, n + i]);
+    f.push(ring(n, 1).map(function (_, k) { return k; }), ring(n, 1).map(function (_, k) { return n + k; }));
+    return { v: v, f: f, s: sh };
+  }
+  function wheels(xs, w) { var p = []; xs.forEach(function (x) { [-1, 1].forEach(function (sd) { p.push(wheel(1.8, 1.2, x, sd * (w / 2 - 0.4), 2, 0.15)); }); }); return p; }
+  var BODY = {
+    engine: function () { return { r: 12, h: 20, parts: wheels([-7, 0, 7], 10).concat([block(15, 10, 3, 10, 'a', 4.5, 0), block(9, 11, 3, 17, 0.3, -7.5, 0), block(11, 13, 17, 18.5, 0.2, -7.5, 0), prism(ring(10, 4.6), 10, 11, 1, 0.25, 3, 0), prism(ring(8, 2.2), 11, 17, 1.2, 0.2, 8.5, 0), block(0.6, 3, 5, 7, 'lit', 12.3, 0), mv({ puff: [8, 0, 18, 3, 24], s: 0.95 }, {})]) }; },
+    wagon: function (a, n) { return { r: 12, h: 14, parts: wheels([-6, 6], 10).concat([block(20, 10, 3, 9, n % 2 ? 0.86 : 'a+'), block(18, 8, 9, 13, n % 2 ? 'a' : 0.95)]) }; },
+    coach: function (a, n) { return { r: 12, h: 15, parts: wheels([-7, 7], 10).concat([block(22, 10, 3, 13, n % 2 ? 0.92 : 'a+'), windows(22, 10, 6, 11, 4, 1), block(23, 11, 13, 14.5, 0.3)]) }; },
+    cart: function (a, n) { return { r: 9, h: 12, parts: wheels([-4, 4], 8).concat([block(14, 9, 3, 7, n % 2 ? 'a' : 'a+'), block(2, 9, 7, 12, 0.9, -6, 0)]) }; },
+    mine: function (a, n) { return { r: 8, h: 11, parts: wheels([-3.5, 3.5], 7).concat([prism([[-7, -4.5], [7, -4.5], [7, 4.5], [-7, 4.5]], 3, 9, 1.15, 0.35), mv(ball(3, 9.5, 'lit', -1.5, 0), {}), ball(2.4, 10, 0.5, 2.5, 1)]) }; },
+    tram: function () { return { r: 15, h: 18, parts: wheels([-9, 9], 10).concat([block(30, 10, 3, 15, 'a'), windows(30, 10, 8, 13, 6, 1), block(30, 11, 15, 16.5, 0.92), beam([0, 0, 16.5], [-6, 0, 24], 0.4, 0.2), block(0.6, 3, 5, 7, 'lit', 15.3, 0)]) }; },
+    tractor: function () { return { r: 10, h: 15, trot: 0.4, parts: [wheel(5, 2.6, -5, -5.4, 5, 0.15), wheel(5, 2.6, -5, 5.4, 5, 0.15), wheel(2.8, 1.8, 6, -4.9, 2.8, 0.15), wheel(2.8, 1.8, 6, 4.9, 2.8, 0.15), block(18, 8, 3, 8, 'a'), block(7, 8, 8, 15, 0.9, -5, 0), block(8, 9, 15, 16, 'a', -5, 0), prism(ring(6, 1.2), 8, 14, 1, 0.2, 5, 0), mv({ puff: [5, 0, 15, 2.2, 16], s: 0.9 }, {})] }; },
+    dog: function () { return { r: 8, h: 14, trot: 1.6, parts: legs([-4, 4], [-1.8, 1.8], 5, 0.35).concat([block(12, 5, 5, 10, 0.62), ball(3.4, 12.5, 0.66, 8.6, 0), ball(1.6, 11.6, 0.3, 11.8, 0), mv(ball(1.4, 15.4, 0.35, 7.6, -2.2), { face: 1, on: [8.6, 0, 12.5] }), mv(ball(1.4, 15.4, 0.35, 7.6, 2.2), { face: 1, on: [8.6, 0, 12.5] }), mv(beam([-6, 0, 9], [-10, 0, 14], 0.8, 0.62), { sway: 4 })]) }; },
+    runcat: function () { return { r: 7, h: 13, trot: 1.4, parts: legs([-3.5, 3.5], [-1.5, 1.5], 4, 'a').concat([block(10, 4.4, 4, 8.4, 'a'), ball(3.2, 10.6, 'a', 7.4, 0), prism(ring(3, 1.3, 1.57), 13, 15.6, 0.05, 'a', 7.2, -1.7), prism(ring(3, 1.3, 1.57), 13, 15.6, 0.05, 'a', 7.2, 1.7), mv(beam([-5, 0, 8], [-8, 0, 15], 0.7, 'a+'), { sway: 3 })]) }; },
+    mouse: function () { return { r: 4, h: 5, trot: 0.8, parts: [ball(2.6, 2.6, 0.7), ball(1.6, 3.2, 0.72, 2.8, 0), ball(1, 5, 0.85, 2.2, -1.3), ball(1, 5, 0.85, 2.2, 1.3), beam([-2.4, 0, 1.6], [-7, 0, 1], 0.3, 0.6)] }; },
+    hen: function (a, n) { return { r: 5, h: 10, trot: 0.9, parts: [block(1, 1, 0, 3, 0.6, -0.5, -1), block(1, 1, 0, 3, 0.6, -0.5, 1), ball(3.6, 5.5, n % 2 ? 0.98 : 0.6), ball(2.2, 8.5, n % 2 ? 0.98 : 0.6, 2.4, 0), ball(1, 10.4, 'a', 2.4, 0), prism(ring(3, 0.8), 8, 8.6, 0.2, 'a+', 4.6, 0)] }; },
+    deer: function () { return { r: 10, h: 22, trot: 2.4, parts: legs([-5, 5], [-2, 2], 9, 0.5).concat([block(14, 6, 9, 15, 0.62), beam([6, 0, 14], [8, 0, 19], 1.6, 0.62), ball(2.8, 20, 0.66, 9.5, 0), beam([8, -1, 22], [7, -4, 27], 0.4, 0.4), beam([8, 1, 22], [7, 4, 27], 0.4, 0.4), ball(1.6, 15, 1, -7.5, 0)]) }; },
+    goat: function () { return { r: 8, h: 16, trot: 2, parts: legs([-4, 4], [-1.8, 1.8], 6, 0.4).concat([block(11, 5.4, 6, 11, 0.96), ball(3, 13, 0.92, 6.5, 0), beam([6, -1, 15], [3, -2, 18], 0.5, 0.3), beam([6, 1, 15], [3, 2, 18], 0.5, 0.3)]) }; },
+    camel: function () { return { r: 12, h: 26, trot: 0.9, parts: legs([-5, 5], [-2, 2], 11, 0.6).concat([block(15, 6, 11, 17, 0.72), ball(4.6, 19, 0.74, -2, 0), beam([7, 0, 15], [10, 0, 23], 1.6, 0.72), block(6, 3.4, 22, 25, 0.74, 11, 0)]) }; },
+    bear: function () { return { r: 11, h: 15, trot: 0.6, parts: legs([-5, 5], [-2.6, 2.6], 5, 0.98).concat([ball(7, 9, 1, -2, 0), ball(6, 9.5, 1, 4, 0), ball(4, 11, 1, 9, 0), ball(1.4, 14, 1, 7.6, -2.6), ball(1.4, 14, 1, 7.6, 2.6), ball(1, 11, 0.1, 12.8, 0)]) }; },
+    horse: function () { return { r: 12, h: 30, trot: 2.2, parts: legs([-5, 5], [-2, 2], 9, 0.4).concat([block(15, 6, 9, 15, 0.46), beam([6, 0, 14], [9, 0, 21], 2, 0.46), block(7, 3.4, 19, 22.5, 0.46, 11, 0), mv(beam([-7, 0, 14], [-10, 0, 8], 0.9, 0.2), { sway: 2 }), block(5, 5, 15, 23, 'a', -1, 0), ball(2.6, 26, 0.86, -1, 0), beam([0, 3, 21], [14, 3, 26], 0.4, 0.6), block(0.4, 4, 24, 27, 'a+', 13, 4.6)]) }; },
+    boat2: function () { return { r: 14, h: 9, float: 1, parts: [prism([[-12, -5], [6, -5], [13, 0], [6, 5], [-12, 5]], 0, 5, 1.12, 0.95), block(12, 8, 5, 6, 'a', -3, 0), block(6, 6, 6, 11, 0.9, -5, 0), block(7, 7, 11, 12, 'a', -5, 0)] }; },
+    sail: function () { return { r: 12, h: 30, float: 1, parts: [prism([[-10, -4], [5, -4], [11, 0], [5, 4], [-10, 4]], 0, 5, 1.1, 'a'), prism(ring(5, 0.6), 5, 30, 1, 0.3), { v: [[0.5, 0, 7], [0.5, 0, 29], [-9, 0, 8]], f: [[0, 1, 2]], s: 1, both: 1 }, { v: [[2, 0, 7], [2, 0, 25], [9, 0, 8]], f: [[0, 1, 2]], s: 0.92, both: 1 }] }; },
+    seal: function () { return { r: 6, h: 7, float: 2, parts: [ball(4, 1.5, 0.3), ball(3, 4.5, 0.32, 3, 0), ball(0.9, 5.6, 0.1, 5.6, 0)] }; },
+    bird: function (a, n) { return { r: 6, h: 6, parts: [ball(2.2, 0, n % 3 ? 0.95 : 'a', 0, 0), ball(1.4, 1, n % 3 ? 0.95 : 'a', 2.6, 0), prism(ring(3, 0.6), 0.6, 1.2, 0.2, 'a+', 4.2, 0), mv({ v: [[-1.5, 0, 0.5], [1.5, 0, 0.5], [-0.5, -8, 0.5]], f: [[0, 1, 2]], s: 0.88, both: 1 }, { flap: 1 }), mv({ v: [[-1.5, 0, 0.5], [1.5, 0, 0.5], [-0.5, 8, 0.5]], f: [[0, 1, 2]], s: 0.88, both: 1 }, { flap: 1 })] }; },
+    bat: function () { return { r: 6, h: 6, parts: [ball(2, 0, 0.12), ball(0.6, 1.4, 'lit', 1.6, -0.8), ball(0.6, 1.4, 'lit', 1.6, 0.8), mv({ v: [[-1.5, 0, 0.5], [1.5, 0, 0.5], [0, -7, 1.5], [-2, -5, 0]], f: [[0, 1, 2, 3]], s: 0.18, both: 1 }, { flap: 1.7 }), mv({ v: [[-1.5, 0, 0.5], [1.5, 0, 0.5], [0, 7, 1.5], [-2, 5, 0]], f: [[0, 1, 2, 3]], s: 0.18, both: 1 }, { flap: 1.7 })] }; },
+    plane: function () { return { r: 16, h: 10, parts: [block(22, 4.5, 0, 4.5, 0.96, 0, 0, 0.9), prism(ring(8, 2.2), 0, 4.2, 1, 0.96, 12.6, 0), block(7, 11.8, 1.5, 2.5, 'a', 1, -8.1), block(7, 11.8, 1.5, 2.5, 'a', 1, 8.1), block(4, 3.3, 2.5, 3.2, 'a', -9, -3.9), block(4, 3.3, 2.5, 3.2, 'a', -9, 3.9), block(4, 0.8, 4.1, 10, 'a', -9.5, 0), mv(ball(0.9, 2, 'lit', 1, -14), { blink: 1.2 }), mv(ball(0.9, 2, 'lit', 1, 14), { blink: 1.2 })] }; },
+    ufo: function () { return { r: 13, h: 12, parts: [prism(ring(16, 12), 0, 2.4, 0.5, 0.75), prism(ring(16, 12), -1.2, 0, 1.25, 0.6), ball(5, 3.5, 'a+')].concat(ring(6, 10).map(function (q, i) { return mv(ball(1.2, -0.4, 'lit', q[0] * 1.27, q[1] * 1.27), { blink: 0.9 + i * 0.13 }); })) }; },
+    sled: function () { return { r: 12, h: 12, trot: 1.6, parts: legs([-4, 4], [-1.8, 1.8], 5, 0.4).concat([block(11, 5, 5, 10, 0.4), ball(3.2, 12.4, 0.96, 7.6, 0), beam([-5.5, 0, 7], [-13, 0, 4], 0.3, 0.3), block(12, 6, 1.2, 5.6, 'a', -20, 0), block(14, 1, 0, 1.2, 0.3, -20, -2.6), block(14, 1, 0, 1.2, 0.3, -20, 2.6)]) }; },
+    copter: function () { return { r: 16, h: 14, parts: [ball(6, 4, 'a'), beam([-4, 0, 5], [-17, 0, 7], 1.2, 'a'), block(1, 5, 5, 12, 0.4, -17, 0), block(12, 1, -3, -2, 0.3, 0, -4), block(12, 1, -3, -2, 0.3, 0, 4), beam([0, 0, 9], [0, 0, 12], 0.7, 0.3), mv(block(34, 1.8, 12, 12.5, 0.3), { spin: 16 })] }; }
+  };
+  /* Who lives where: [body, how many, loop]. A loop on rails or a dirt way also draws its track. */
+  var LIFE = {
+    'Park': [['dog', 1, { d: 128, v: 22, at: 0.5 }], ['dog', 1, { d: 7, v: 30 }], ['bird', 3, { d: 150, v: 34, up: 90 }]],
+    'Cat garden': [['mouse', 1, { d: 7, v: 34, at: 0.06 }], ['runcat', 2, { d: 7, v: 34, gap: 26 }], ['bird', 2, { d: 140, v: 30, up: 80 }]],
+    'Farm': [['tractor', 1, { d: 128, v: 12, dirt: 1 }], ['hen', 4, { d: 7, v: 9, gap: 13, dir: -1 }], ['bird', 2, { d: 160, v: 30, up: 95 }]],
+    'Village': [['engine,wagon,wagon,coach', 1, { d: 128, v: 38, rail: 1 }], ['dog', 1, { d: 7, v: 26, dir: -1 }], ['bird', 3, { d: 150, v: 30, up: 90 }]],
+    'Harbor': [['boat2', 1, { d: 128, v: 14, water: 1 }], ['sail', 1, { d: 152, v: 10, at: 0.5, water: 1, dir: -1 }], ['bird', 3, { d: 140, v: 32, up: 80 }]],
+    'Camp': [['deer', 2, { d: 130, v: 20, gap: 30 }], ['bird', 2, { d: 150, v: 28, up: 95 }]],
+    'City': [['plane', 1, { d: 170, v: 60, up: 150 }]],
+    'Oil rig': [['copter', 1, { d: 160, v: 46, up: 110 }], ['boat2', 1, { d: 132, v: 16, water: 1, dir: -1 }], ['bird', 3, { d: 145, v: 32, up: 75 }]],
+    'Factory': [['engine,wagon,wagon,wagon,wagon', 1, { d: 128, v: 32, rail: 1 }], ['plane', 1, { d: 180, v: 56, up: 150, dir: -1 }]],
+    'Mountains': [['engine,coach,coach', 1, { d: 128, v: 34, rail: 1 }], ['goat', 2, { d: 7, v: 12, gap: 18 }], ['bird', 1, { d: 170, v: 26, up: 130 }]],
+    'Desert': [['camel', 3, { d: 130, v: 9, gap: 30 }], ['bird', 1, { d: 160, v: 22, up: 120 }]],
+    'Arctic': [['penguin', 3, { d: 7, v: 8, gap: 16 }], ['seal', 2, { d: 134, v: 12, water: 1, gap: 40 }], ['bird', 2, { d: 145, v: 28, up: 80 }]],
+    'Moon': [['rover', 1, { d: 128, v: 10 }], ['ufo', 1, { d: 160, v: 40, up: 120 }]],
+    'Castle': [['horse', 2, { d: 128, v: 22, gap: 36, dirt: 1 }], ['bird', 3, { d: 150, v: 30, up: 110 }]],
+    'Sky': [['plane', 1, { d: 150, v: 56, up: 130 }], ['bird', 4, { d: 120, v: 30, up: 70, dir: -1 }]],
+    'Beach': [['sail', 1, { d: 150, v: 10, water: 1 }], ['boat2', 1, { d: 128, v: 16, at: 0.5, water: 1, dir: -1 }], ['bird', 3, { d: 130, v: 30, up: 80 }]],
+    'Volcano': [['bat', 4, { d: 140, v: 36, up: 90, gap: 14 }]],
+    'Winter town': [['engine,coach,coach,coach', 1, { d: 128, v: 34, rail: 1 }], ['sled', 1, { d: 7, v: 24, dir: -1 }], ['bird', 2, { d: 150, v: 28, up: 95 }]],
+    'Zen garden': [['bird', 2, { d: 150, v: 18, up: 100, gap: 20 }], ['runcat', 1, { d: 7, v: 14 }]],
+    'Carnival': [['engine,cart,cart,cart,cart', 1, { d: 128, v: 30, rail: 1 }], ['balloon', 2, { d: 165, v: 8, up: 30, gap: 300 }]]
+  };
+  function life(name) {
+    var out = [], n = 0;
+    (LIFE[name] || []).forEach(function (row) {
+      var kinds = row[0].split(','), many = row[1], o = row[2], count = kinds.length > 1 ? kinds.length : many;
+      for (var i = 0; i < count; i++) {
+        var w = kinds.length > 1 ? kinds[i] : kinds[0], m = BODY[w] ? BODY[w](false, i) : MAKE[w](false, i);
+        m.kind = w; m.react = REACT[w] || { jump: w === 'bird' || w === 'bat' || w === 'plane' || w === 'ufo' || w === 'copter' ? 0 : 10, fx: 'boing' };
+        delete m.drive; delete m.drift; delete m.hops; if (o.up) { delete m.hover; m.react = { rise: 20, fx: 'whirr' }; }
+        var wide = 0; m.parts.forEach(function (q) { (q.v || []).forEach(function (c) { wide = Math.max(wide, Math.abs(c[1])); }); if (q.ball) wide = Math.max(wide, Math.abs(q.at[1]) + q.ball); });
+        m.loop = { wide: wide * (o.up ? 1.25 : 1.45), d: o.d, v: o.v * (o.dir || 1), at: (o.at || 0) + n * 0.137, gap: i * (o.gap || (kinds.length > 1 ? 25 : 22)) * (o.up ? 1.25 : 1.45), up: o.up ? o.up + (i % 3) * 7 : 0, near: o.d < 40, rc: o.d < 40 ? o.d : 60, air: !!o.up, rail: o.rail, dirt: o.dirt };
+        m.side = 'n'; m.along = 0; m.off = 0; m.turn = 0; m.phase = i * 1.3 + n; m.r = Math.min(m.r, 16);
+        out.push(m);
+      }
+      n++;
+    });
+    return out;
+  }
+  function tracks(name) { var t = []; (LIFE[name] || []).forEach(function (r) { if (r[2].rail || r[2].dirt) t.push({ d: r[2].d, rc: 60, rail: !!r[2].rail }); }); return t; }
+  PLACES.forEach(function (row) { row.forEach(function (p) { var l = LOOK[p.name]; p.tracks = tracks(p.name); p.ground = l[0]; p.zones = l[1]; p.far = l[2]; }); });
   for (var k in MORE) MAKE[k] = MORE[k];
   for (k in REACT2) REACT[k] = REACT2[k];
 
@@ -322,12 +404,12 @@
       ['n', 'e', 's', 'w'].forEach(function (side, si) {
         for (var j = 0; j < 6; j++) {
           var m = thing(far[(j + si * 2) % far.length], j + si * 6);
-          m.side = side; m.far = true; m.along = -1.55 + (j + 0.5) * 3.1 / 6 + (roll() - 0.5) * 0.22; m.off = 1.3 + (j % 2) * 0.62 + roll() * 0.18;
+          m.side = side; m.far = true; m.along = -1.55 + (j + 0.5) * 3.1 / 6 + (roll() - 0.5) * 0.22; m.off = 1.78 + (j % 2) * 0.56 + roll() * 0.16;
           m.turn = m.thin || m.drive ? (side === 'e' || side === 'w' ? Math.PI / 2 : 0) : roll() * 6.28; m.phase = j * 2.1 + si;
           list.push(m);
         }
       });
-      return list;
+      return list.concat(life(place.name));
     }
   };
   function thing(w, k) {

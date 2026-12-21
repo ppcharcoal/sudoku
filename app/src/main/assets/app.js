@@ -429,7 +429,7 @@
           if (S.coins < x.price) return;
           S.coins -= x.price; S.owned.push(id);
           var fresh = award(); save(); sfx('unlock'); haptic('win');
-          if (fresh.length) toast('Achievement: ' + fresh.map(function (a) { return a.name; }).join(', '));
+          if (fresh.length) toast('Award: ' + fresh.map(function (a) { return a.name; }).join(', '));
         } else {
           if (kind === 'place') { S.place = id; save(); sfx('unlock'); } else if (kind === 'avatar') { S.avatar = id; save(); sfx('unlock'); } else wear(kind, id);
           if (screen === 'play') renderPlay();

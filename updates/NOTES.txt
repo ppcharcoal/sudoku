@@ -1,6 +1,6 @@
-A new name and icon: S!. Install the APK to see them on your home screen
-A shop: earn coins with every win and spend them on colors, pictures, frames and places
-10 new achievements, with animated and textured rewards like a Gold color and a Diamond gem frame
-Animated profile pictures
-Every place now fills the whole view, with textured ground, paths and more around the board
-Fixed parts of the scenery drawing in front of each other when the view turns
+New, cuter animated pictures that fill their circle
+Redesigned frames: Pearls, Candy, Bloom, Hive, Crystal, Waves, Flames and Comet
+Gold, Silver, Prism and the other special colors each move in their own way
+Places come alive: trains, animals, boats, birds and planes travel round the board
+Nothing stands on the tracks or in the animals' way any more
+The Awards screen is now called Awards everywhere

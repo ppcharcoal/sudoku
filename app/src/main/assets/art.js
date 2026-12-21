@@ -132,65 +132,128 @@
       bevel(circle(40), circle(33), shade(g, 0.45), 0.5) + '<g class="spin" style="--t:3.4s"><circle cx="50" cy="50" r="43" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-dasharray="26 244" opacity=".8"/></g>' +
       sparkle(14, 20, 5, 0) + sparkle(88, 76, 4, -1.3);
   }
+  function gloss(p) {                         // a soft highlight from the upper left, clipped to the shape
+    var id = uid();
+    return '<defs><clipPath id="' + id + 'c"><polygon points="' + pts(p) + '"/></clipPath><linearGradient id="' + id + 'g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>' +
+      '<rect x="0" y="0" width="100" height="100" fill="url(#' + id + 'g)" clip-path="url(#' + id + 'c)"/>';
+  }
   function frame(id, accent) {
-    var n = +id.slice(-1), rank = id.indexOf('rank') === 0, m = rank ? METAL[n] : accent, c = 50, s = '', i, q;
+    var n = +id.slice(-1), rank = id.indexOf('rank') === 0, m = rank ? METAL[n] : accent, c = 50, s = '', i, q, G = uid();
     var pale = shade(m, 0.3), dark = shade(m, -0.55);
     function rim(r, hex) { return bevel(ring(60, r, 0, c, c), circle(33), hex, 0.5); }
     function shadow(p) { return poly(p.map(function (q) { return [q[0] + 3, q[1] + 7]; }), '#000', 'opacity=".16"'); }
     function base(p, hex) { return shadow(p) + side(p, 4, dark) + peak(p, c, c, hex || m); }
+    function line2(name, a, b) { return '<linearGradient id="' + G + name + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="' + b + '"/><stop offset="1" stop-color="' + a + '"/></linearGradient>'; }
     function knob(x, y, r, hex) { var p = ring(16, r, 0, x, y); return side(p, 2, shade(hex, -0.55)) + peak(p, x - r * 0.2, y - r * 0.2, hex, 0.6); }
     if (id === 'rank4') return gem();
     if (id === 'laurel') return laurel();
     if (id === 'halo') return halo();
     if (rank) {
-      if (n === 0) return base(ring(60, 42, 0, c, c)) + rim(42, m);
-      if (n === 1) return base(ring(6, 48, 0, c, c)) + rim(38, pale);
-      if (n === 2) return base(ring(14, 48, 0, c, c, 41)) + rim(39, pale);
-      return base(ring(8, 49, 0, c, c, 39)) + rim(38, pale) + glint(ring(8, 49, 0, c, c, 39));
+      if (n === 0) return base(ring(60, 42, 0, c, c)) + gloss(ring(60, 42, 0, c, c)) + rim(42, m);
+      if (n === 1) return base(ring(6, 48, 0, c, c)) + gloss(ring(6, 48, 0, c, c)) + rim(38, pale);
+      if (n === 2) return base(ring(14, 48, 0, c, c, 41)) + gloss(ring(14, 48, 0, c, c, 41)) + rim(39, pale) + glint(ring(14, 48, 0, c, c, 41), 6);
+      return base(ring(8, 49, 0, c, c, 39)) + gloss(ring(8, 49, 0, c, c, 39)) + rim(38, pale) + glint(ring(8, 49, 0, c, c, 39));
     }
     if (id.indexOf('line') === 0) {
       // The difficulty's shape with round corners: a small core shape grown evenly on all sides.
       var spec = [[40, 0, 42], [3, 22, 28], [4, 31, 17], [5, 34, 13], [5, 0, 8]][n], turn = n === 2 ? 45 : 0;
       var core = n === 4 ? ring(5, 43, 0, c, c, 25) : n ? ring(spec[0], spec[1], turn, c, c) : [[c, c]];
       var edge = round(core, spec[2]), inner = round(core, spec[2] - 3.5);
-      s = shadow(edge) + side(edge, 4, dark) + bevel(edge, inner, m, 0.45) + poly(inner, m) + rim(36, pale);
+      s = shadow(edge) + side(edge, 4, dark) + bevel(edge, inner, m, 0.45) + poly(inner, m) + gloss(edge) + rim(36, pale);
       if (n > 2) s += glint(edge, n === 4 ? 3 : 4.4);
       if (n === 4) ring(5, 47, 0, c, c).forEach(function (p, k) { s += sparkle(p[0], p[1] + 2, 4, -k * 0.5); });
       return s;
     }
-    if (id === 'dots') { s = base(circle(40)) + rim(37, pale); ring(14, 44, 0, c, c).forEach(function (p) { s += knob(p[0], p[1], 4.6, pale); }); return s; }
-    if (id === 'stripes') {
-      s = shadow(circle(47)) + side(circle(47), 4, dark);
-      for (i = 0; i < 24; i++) { var a0 = i / 24 * Math.PI * 2, a1 = (i + 1) / 24 * Math.PI * 2; q = []; for (var t = 0; t <= 4; t++) { var a = a0 + (a1 - a0) * t / 4; q.push([c + Math.cos(a) * 47, c + Math.sin(a) * 47]); } for (t = 4; t >= 0; t--) { a = a0 + (a1 - a0) * t / 4 + 0.12; q.push([c + Math.cos(a) * 36, c + Math.sin(a) * 36]); } s += poly(q, i % 2 ? '#ffffff' : m); }
-      return s + rim(36, pale);
+    function sphere(name, light, mid, edge) { return '<radialGradient id="' + G + name + '" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="' + light + '"/><stop offset=".55" stop-color="' + mid + '"/><stop offset="1" stop-color="' + edge + '"/></radialGradient>'; }
+    function glow(sd) { return '<filter id="' + G + 'glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="' + (sd || 2.400) + '"/></filter>'; }
+    function tube(r0, r1) {                     // shading across a ring, so a flat band reads as a rounded tube
+      return '<radialGradient id="' + G + 'tube" gradientUnits="userSpaceOnUse" cx="50" cy="50" r="' + r1 + '"><stop offset="' + (r0 / r1).toFixed(3) + '" stop-color="#000" stop-opacity=".3"/><stop offset="' + ((r0 + (r1 - r0) * 0.38) / r1).toFixed(3) + '" stop-color="#fff" stop-opacity=".5"/><stop offset="' + ((r0 + (r1 - r0) * 0.6) / r1).toFixed(3) + '" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".35"/></radialGradient>';
     }
-    if (id === 'petals') { s = base(circle(38)); for (i = 0; i < 12; i++) { var b = i / 12 * Math.PI * 2, x = c + Math.cos(b) * 41, y = c + Math.sin(b) * 41, e = ellipse(x, y, 8, 5.5, b); s += side(e, 2, dark) + poly(e, i % 2 ? pale : m) + poly(ellipse(x - 1, y - 1, 4, 2.4, b), shade(m, 0.5)); } return s + rim(36, pale); }
-    if (id === 'hex') { s = base(circle(38)); ring(12, 42, 15, c, c).forEach(function (p, k) { var h = ring(6, 7, 30, p[0], p[1]); s += side(h, 3, dark) + peak(h, p[0] - 1, p[1] - 1, k % 2 ? pale : m, 0.5); }); return s + rim(36, pale); }
-    if (id === 'bolt') return base(ring(18, 49, 0, c, c, 39)) + rim(37, pale);
-    if (id === 'waves') {
-      var wv = []; for (i = 0; i < 96; i++) { var w = i / 96 * Math.PI * 2, r = 44 + 3.2 * Math.sin(w * 8); wv.push([c + Math.cos(w) * r, c + Math.sin(w) * r]); }
-      return shadow(circle(46)) + '<g class="spin" style="--t:16s">' + side(wv, 4, dark) + peak(wv, c, c, m) + '</g>' + rim(37, pale);
-    }
-    if (id === 'orbit') {
-      s = shadow(circle(40)) + side(circle(40), 3, dark) + peak(circle(40), c, c, m) + rim(36, pale) + '<circle cx="50" cy="50" r="45" fill="none" stroke="' + m + '" stroke-width="1.6" opacity=".55"/>';
-      [[5, 6, 0], [3.6, 9, -3], [4.2, 13, -8]].forEach(function (o, k) { s += '<g class="spin" style="--t:' + o[1] + 's;animation-delay:' + o[2] + 's">' + knob(50, 5, o[0], k === 1 ? '#ffffff' : k ? pale : m) + '</g>'; });
+    function annulus(r0, r1) { return 'M' + (50 - r1) + ' 50a' + r1 + ' ' + r1 + ' 0 1 0 ' + 2 * r1 + ' 0a' + r1 + ' ' + r1 + ' 0 1 0 ' + -2 * r1 + ' 0ZM' + (50 - r0) + ' 50a' + r0 + ' ' + r0 + ' 0 1 1 ' + 2 * r0 + ' 0a' + r0 + ' ' + r0 + ' 0 1 1 ' + -2 * r0 + ' 0Z'; }
+    if (id === 'dots') {                        // Pearls: glossy pearls on a gold wire, with light running along them
+      s = '<defs>' + sphere('p', '#ffffff', shade(m, 0.82), shade(m, 0.35)) + '</defs>' + shadow(circle(47)) + base(circle(39), shade(m, -0.1)) + rim(36, pale) +
+        '<circle cx="50" cy="50" r="43" fill="none" stroke="#d9a53a" stroke-width="1.400"/>';
+      ring(18, 43, 0, c, c).forEach(function (p, k) {
+        s += '<circle cx="' + (p[0] + 0.8).toFixed(1) + '" cy="' + (p[1] + 1.6).toFixed(1) + '" r="4.600" fill="#000" opacity=".22"/><circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4.600" fill="url(#' + G + 'p)"/>' +
+          '<circle class="facet" style="animation-delay:' + (-k / 18 * 3.2).toFixed(2) + 's" cx="' + (p[0] - 1.3).toFixed(1) + '" cy="' + (p[1] - 1.5).toFixed(1) + '" r="2.200" fill="#fff"/><circle cx="' + (p[0] - 1.5).toFixed(1) + '" cy="' + (p[1] - 1.7).toFixed(1) + '" r="1" fill="#fff" opacity=".9"/>';
+      });
       return s;
     }
-    if (id === 'neon') {
+    if (id === 'stripes') {                     // Candy: a striped tube that turns like a barber pole
+      s = '<defs>' + tube(35, 47) + '</defs>' + shadow(circle(47)) + side(circle(47), 4, dark) + '<g class="spin" style="--t:14s">';
+      for (i = 0; i < 24; i++) { var a0 = i / 24 * Math.PI * 2, a1 = (i + 1) / 24 * Math.PI * 2; q = []; for (var t = 0; t <= 4; t++) { var a = a0 + (a1 - a0) * t / 4; q.push([c + Math.cos(a) * 47, c + Math.sin(a) * 47]); } for (t = 4; t >= 0; t--) { a = a0 + (a1 - a0) * t / 4 + 0.16; q.push([c + Math.cos(a) * 35, c + Math.sin(a) * 35]); } s += poly(q, i % 2 ? '#ffffff' : m); }
+      return s + '</g><path d="' + annulus(35, 47) + '" fill="url(#' + G + 'tube)" fill-rule="evenodd"/>' + rim(35, pale);
+    }
+    if (id === 'petals') {                      // Bloom: two rows of shaded petals that breathe
+      var petal = function (len, wide, fill) { return '<path d="M50 50 C' + (50 - wide) + ' ' + (50 - len * 0.45) + ' ' + (50 - wide * 0.7) + ' ' + (50 - len) + ' 50 ' + (50 - len) + ' C' + (50 + wide * 0.7) + ' ' + (50 - len) + ' ' + (50 + wide) + ' ' + (50 - len * 0.45) + ' 50 50Z" fill="' + fill + '"/>'; };
+      s = '<defs>' + line2('a', shade(m, 0.55), shade(m, -0.25)) + line2('b', '#ffffff', shade(m, 0.35)) + '</defs>' + shadow(circle(46)) + '<g class="breathe">';
+      for (i = 0; i < 12; i++) s += '<g transform="rotate(' + (i * 30 + 15) + ' 50 50)">' + petal(49, 11, 'url(#' + G + 'a)') + '</g>';
+      for (i = 0; i < 12; i++) s += '<g transform="rotate(' + i * 30 + ' 50 50)">' + petal(44, 8, 'url(#' + G + 'b)') + '<path d="M50 40 L50 12" stroke="' + shade(m, 0.1) + '" stroke-width=".8" opacity=".5"/></g>';
+      return s + '</g>' + rim(36, shade(m, 0.15)) + sparkle(84, 18, 4, 0) + sparkle(14, 80, 3.4, -1.2);
+    }
+    if (id === 'hex') {                         // Hive: honeycomb cells, some full of glowing honey, and a bee doing rounds
+      s = '<defs>' + sphere('h', '#ffe28a', '#f5a91c', '#b86a05') + '</defs>' + shadow(circle(47)) + base(circle(39), '#8a5a12') + rim(36, '#f0c060');
+      var cells = [];
+      for (i = 0; i < 16; i++) { var an = (i / 16) * 360; cells.push([ring(1, 44, an, c, c)[0], an]); cells.push([ring(1, 37.5, an + 11.25, c, c)[0], an + 11.25]); }
+      cells.forEach(function (o, k2) {
+        var h6 = ring(6, 4.3, 30 + o[1], o[0][0], o[0][1]);
+        s += poly(h6, '#c98510', 'stroke="#8a5a12" stroke-width="1.300" stroke-linejoin="round"');
+        if (k2 % 3 === 0) s += poly(ring(6, 3.2, 30 + o[1], o[0][0], o[0][1]), 'url(#' + G + 'h)') + '<g class="facet" style="animation-delay:' + (-k2 * 0.31).toFixed(2) + 's">' + poly(ring(6, 1.4, 30 + o[1], o[0][0] - 1, o[0][1] - 1), '#fff') + '</g>';
+        else s += poly(ring(6, 3, 30 + o[1], o[0][0], o[0][1]), '#e9a11e', 'opacity=".55"');
+      });
+      return s + '<g class="spin" style="--t:7s"><g transform="translate(50 4)"><ellipse cx="0" cy="0" rx="5.500" ry="4" fill="#ffd23a"/><path d="M-2 -4 V4 M1.500 -3.800 V3.800" stroke="#2a2016" stroke-width="1.600"/>' +
+        '<g class="flap"><ellipse cx="-1" cy="-4.500" rx="3" ry="2" fill="#fff" opacity=".85"/></g><circle cx="4.200" cy="-.8" r=".9" fill="#2a2016"/></g></g>';
+    }
+    if (id === 'bolt') {                        // Crystal: a ring of glassy shards that catch the light in turn
+      s = shadow(circle(44)) + base(circle(39), shade(m, -0.45));
+      for (i = 0; i < 14; i++) {
+        var ang = i / 14 * Math.PI * 2 - Math.PI / 2, ux = Math.cos(ang), uy = Math.sin(ang), vx = -uy, vy = ux, L = i % 2 ? 49 : 46, w = i % 2 ? 4.200 : 3.400;
+        var P = function (r, o) { return [c + ux * r + vx * o, c + uy * r + vy * o]; }, tip = P(L, 0), l = P(L - 7, -w), rr = P(L - 7, w), bl = P(35, -w * 0.8), br = P(35, w * 0.8), mid = P(36, 0);
+        s += poly([bl, l, tip, mid], shade(m, 0.55)) + poly([mid, tip, rr, br], shade(m, -0.05)) + poly([l, tip, P(L - 7, 0)], shade(m, 0.85), 'opacity=".8"') +
+          poly([bl, l, tip, rr, br], '#fff', 'class="facet" style="animation-delay:' + (-i / 14 * 3.2).toFixed(2) + 's"');
+      }
+      return s + rim(35, shade(m, 0.4)) + sparkle(50, 3, 4.500, 0) + sparkle(94, 56, 3.500, -1.4);
+    }
+    if (id === 'waves') {                       // Waves: water with foam crests running round, two ways
+      var wave = function (r, amp, nn) { var pt = []; for (i = 0; i < 96; i++) { var w2 = i / 96 * Math.PI * 2; pt.push([c + Math.cos(w2) * (r + amp * Math.sin(w2 * nn)), c + Math.sin(w2) * (r + amp * Math.sin(w2 * nn))]); } return pt; };
+      return '<defs>' + tube(35, 47) + '</defs>' + shadow(circle(47)) + side(circle(47), 4, shade(m, -0.6)) + poly(circle(47), shade(m, -0.25)) +
+        '<g class="spin" style="--t:18s">' + poly(wave(43, 2.400, 9), shade(m, 0.05)) + '<polyline points="' + pts(wave(43, 2.400, 9)) + '" fill="none" stroke="#fff" stroke-width="1.600" stroke-dasharray="7 5" opacity=".85"/></g>' +
+        '<g class="spin back" style="--t:11s">' + poly(wave(39.500, 1.600, 12), shade(m, 0.3)) + '<polyline points="' + pts(wave(39.500, 1.600, 12)) + '" fill="none" stroke="#fff" stroke-width="1.200" opacity=".7"/></g>' +
+        '<path d="' + annulus(35, 47) + '" fill="url(#' + G + 'tube)" fill-rule="evenodd"/>' + rim(35, pale);
+    }
+    if (id === 'orbit') {                       // Orbit: three shaded planets on their own tracks
+      s = '<defs>' + sphere('a', '#fff', shade(m, 0.2), shade(m, -0.5)) + sphere('b', '#fff', '#ffcf5a', '#c47d0e') + sphere('c', '#fff', '#9fe0ff', '#2f78b8') + '</defs>' +
+        shadow(circle(40)) + base(circle(40), shade(m, -0.35)) + rim(36, pale) +
+        '<circle cx="50" cy="50" r="44" fill="none" stroke="' + pale + '" stroke-width="1" opacity=".6"/><circle cx="50" cy="50" r="48" fill="none" stroke="' + pale + '" stroke-width=".8" opacity=".35" stroke-dasharray="2 3"/>';
+      [[44, 5.200, 'a', 7, 0], [48, 3.600, 'b', 12, -4], [44, 3.200, 'c', 5, -2.500]].forEach(function (o) {
+        s += '<g class="spin" style="--t:' + o[3] + 's;animation-delay:' + o[4] + 's"><circle cx="50" cy="' + (50 - o[0]) + '" r="' + o[1] + '" fill="url(#' + G + o[2] + ')"/>' + (o[2] === 'b' ? '<ellipse cx="50" cy="' + (50 - o[0]) + '" rx="6.500" ry="1.600" fill="none" stroke="#fff" stroke-width=".9" opacity=".8"/>' : '') + '</g>';
+      });
+      return s;
+    }
+    if (id === 'neon') {                        // Neon ring: two glowing tubes that hum
       var f = uid();
-      return '<filter id="' + f + '" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.6"/></filter>' + shadow(circle(38)) + base(circle(38), shade(m, -0.3)) + rim(36, shade(m, -0.1)) +
-        '<g class="pulse"><g filter="url(#' + f + ')"><circle cx="50" cy="50" r="42" fill="none" stroke="' + m + '" stroke-width="4"/><circle cx="50" cy="50" r="47" fill="none" stroke="' + m + '" stroke-width="2.5"/></g>' +
-        '<circle cx="50" cy="50" r="42" fill="none" stroke="#fff" stroke-width="1.6"/><circle cx="50" cy="50" r="47" fill="none" stroke="' + pale + '" stroke-width="1.2"/></g>';
+      return '<filter id="' + f + '" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.800"/></filter>' + shadow(circle(38)) + base(circle(38), '#1c1c24') + rim(36, '#2c2c36') +
+        '<g class="pulse"><g filter="url(#' + f + ')"><circle cx="50" cy="50" r="42" fill="none" stroke="' + m + '" stroke-width="5"/><circle cx="50" cy="50" r="47" fill="none" stroke="' + shade(m, 0.3) + '" stroke-width="3"/></g></g>' +
+        '<circle cx="50" cy="50" r="42" fill="none" stroke="' + shade(m, 0.75) + '" stroke-width="1.800"/><circle cx="50" cy="50" r="47" fill="none" stroke="#fff" stroke-width="1"/>' +
+        '<circle cx="50" cy="50" r="42" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="3 260" class="spin" style="--t:2.600s"/>';
     }
-    if (id === 'flames') {
-      s = base(circle(39), shade(m, -0.15)) + rim(36, pale);
-      for (i = 0; i < 12; i++) s += '<g transform="rotate(' + i * 30 + ' 50 50)"><path class="flick" style="animation-delay:' + (-i * 0.13).toFixed(2) + 's" d="M45 13 C45 7 48 4 50 0 C52 4 55 7 55 13 C55 16 52.500 17.500 50 17.500 C47.500 17.500 45 16 45 13Z" fill="' + (i % 2 ? m : shade(m, 0.45)) + '"/></g>';
+    if (id === 'flames') {                      // Flames: real fire, glowing, with embers drifting up
+      s = '<defs>' + glow(3) + '<linearGradient id="' + G + 'f" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ff3d1f"/><stop offset=".55" stop-color="#ff8a1f"/><stop offset="1" stop-color="#ffd23a" stop-opacity=".2"/></linearGradient>' +
+        '<linearGradient id="' + G + 'y" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#fff3b0"/><stop offset="1" stop-color="#ffc83a"/></linearGradient></defs>' +
+        '<circle cx="50" cy="50" r="44" fill="#ff6a1f" opacity=".45" filter="url(#' + G + 'glow)"/>' + shadow(circle(40)) + base(circle(40), '#3a1a10') + rim(36, '#6a2c14');
+      var tongue = function (h, w) { return 'M' + (50 - w) + ' 13 C' + (50 - w) + ' ' + (13 - h * 0.45) + ' ' + (50 - w * 0.2) + ' ' + (13 - h * 0.6) + ' 50 ' + (13 - h) + ' C' + (50 + w * 0.6) + ' ' + (13 - h * 0.55) + ' ' + (50 + w) + ' ' + (13 - h * 0.4) + ' ' + (50 + w) + ' 13 C' + (50 + w) + ' 16 ' + (50 + w * 0.5) + ' 17.500 50 17.500 C' + (50 - w * 0.5) + ' 17.500 ' + (50 - w) + ' 16 ' + (50 - w) + ' 13Z'; };
+      for (i = 0; i < 16; i++) {
+        var hh = i % 2 ? 11 : 15, d = (-(i * 0.37) % 1.3).toFixed(2), du = (0.5 + (i % 3) * 0.12).toFixed(2);
+        s += '<g transform="rotate(' + i * 22.5 + ' 50 50)"><g class="flick" style="animation-delay:' + d + 's;animation-duration:' + du + 's"><path d="' + tongue(hh, 5.200) + '" fill="url(#' + G + 'f)"/><path d="' + tongue(hh * 0.55, 2.600) + '" fill="url(#' + G + 'y)" transform="translate(0 1.500)"/></g></g>';
+      }
+      for (i = 0; i < 7; i++) { var ex = 16 + i * 11.3, ey = 30 + (i % 3) * 14; s += '<circle class="ember" style="animation-delay:' + (-i * 0.53).toFixed(2) + 's" cx="' + ex.toFixed(1) + '" cy="' + ey + '" r="1.300" fill="#ffd27a"/>'; }
       return s;
     }
-    if (id === 'comet') {
-      s = base(circle(39), shade(m, -0.2)) + rim(36, pale) + '<circle cx="50" cy="50" r="45" fill="none" stroke="' + m + '" stroke-width="1.2" opacity=".4"/><g class="spin" style="--t:4s">';
-      for (i = 9; i >= 0; i--) { var ca = -i * 0.11 - Math.PI / 2; s += '<circle cx="' + (50 + Math.cos(ca) * 45).toFixed(1) + '" cy="' + (50 + Math.sin(ca) * 45).toFixed(1) + '" r="' + (5 - i * 0.42).toFixed(1) + '" fill="' + (i ? m : '#fff') + '" opacity="' + (1 - i * 0.09).toFixed(2) + '"/>'; }
-      return s + '</g>';
+    if (id === 'comet') {                       // Comet: a glowing head with a long fading tail, round and round
+      s = '<defs>' + glow(2.200) + '</defs>' + shadow(circle(40)) + base(circle(40), '#1d2238') + rim(36, '#2f3654') +
+        '<circle cx="50" cy="50" r="45" fill="none" stroke="' + m + '" stroke-width="1" opacity=".35"/>' + sparkle(12, 26, 2.600, -0.4) + sparkle(88, 70, 2.200, -1.5) + sparkle(30, 92, 2, -0.9) + '<g class="spin" style="--t:4.500s"><g filter="url(#' + G + 'glow)">';
+      for (i = 16; i >= 0; i--) { var ca = -i * 0.085 - Math.PI / 2; s += '<circle cx="' + (50 + Math.cos(ca) * 45).toFixed(1) + '" cy="' + (50 + Math.sin(ca) * 45).toFixed(1) + '" r="' + (5.200 - i * 0.27).toFixed(1) + '" fill="' + (i < 3 ? '#fff' : i < 8 ? shade(m, 0.5) : m) + '" opacity="' + (1 - i * 0.055).toFixed(2) + '"/>'; }
+      return s + '</g><circle cx="50" cy="5" r="3.200" fill="#fff"/></g>';
     }
     return base(circle(42)) + rim(36, pale);
   }

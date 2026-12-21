@@ -227,8 +227,8 @@
   ['Circle', 'Triangle', 'Square', 'Pentagon', 'Star'].forEach(function (n, i) { FRAMES.push({ id: 'line' + i, name: n, anim: i > 2 }); });
   RANKS.forEach(function (r, i) { FRAMES.push({ id: 'rank' + i, name: i === 4 ? 'Diamond gem' : r.name, anim: i > 2 }); });
   FRAMES.push({ id: 'laurel', name: 'Laurel', anim: true }, { id: 'halo', name: 'Halo', anim: true },
-    { id: 'dots', name: 'Dots', price: 150 }, { id: 'stripes', name: 'Candy', price: 170 }, { id: 'petals', name: 'Petals', price: 200 },
-    { id: 'hex', name: 'Honeycomb', price: 230 }, { id: 'bolt', name: 'Spikes', price: 260 }, { id: 'waves', name: 'Waves', anim: true, price: 450 },
+    { id: 'dots', name: 'Pearls', anim: true, price: 250 }, { id: 'stripes', name: 'Candy', anim: true, price: 280 }, { id: 'petals', name: 'Bloom', anim: true, price: 320 },
+    { id: 'hex', name: 'Hive', anim: true, price: 380 }, { id: 'bolt', name: 'Crystal', anim: true, price: 420 }, { id: 'waves', name: 'Waves', anim: true, price: 450 },
     { id: 'orbit', name: 'Orbit', anim: true, price: 500 }, { id: 'neon', name: 'Neon ring', anim: true, price: 550 },
     { id: 'flames', name: 'Flames', anim: true, price: 650 }, { id: 'comet', name: 'Comet', anim: true, price: 700 });
   var AVATARS = [

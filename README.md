@@ -80,11 +80,13 @@ Every win earns coins: 10, 20, 35, 60 or 100 from Easy to Master, and half as mu
 
 - 10 colors: six plain ones, and Sunset, Marble, Ocean and Neon with textures or movement
 - 10 animated pictures, from a fox to a planet
-- 10 frames: five plain ones, and Waves, Orbit, Neon ring, Flames and Comet, which move
+- 10 animated frames: Pearls, Candy, Bloom, Hive, Crystal, Waves, Orbit, Neon ring, Flames and Comet
 - 5 places: Beach, Volcano, Winter town, Zen garden and Carnival, for any difficulty
+
+Every place has something moving round the board: a train on its own track in some, animals, boats, birds or planes in others. Nothing is placed on a track or in a path.
 
 ## Building
 
-`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`, the 3D scene is in `scene.js` and `scenery.js`, and the sounds are generated in `sound.js`. Tests: `node tests/engine.test.js`, and `tests/ui.test.js` and `tests/sound.test.js` (these need Playwright), `tests/update.test.js` for the update screen, and `tests/java/UpdaterTest.java` for downloading and signature checks.
+`build.sh` lists the packages it needs and signs with your own keystore. The game is in `app/src/main/assets`, and all scoring numbers are at the top of `engine.js`. Badges and frames are drawn in `art.js`, pictures in `avatars.js`, the 3D scene is in `scene.js` and `scenery.js`, and the sounds are generated in `sound.js`. Tests: `node tests/engine.test.js`, and `tests/ui.test.js` and `tests/sound.test.js` (these need Playwright), `tests/update.test.js` for the update screen, and `tests/java/UpdaterTest.java` for downloading and signature checks.
 
 The font is [Overpass](FONT-LICENSE.txt), under the SIL Open Font License.
