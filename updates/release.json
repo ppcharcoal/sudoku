@@ -1,6 +1,16 @@
 {
- "version": "2.4",
- "code": 6,
+ "version": "2.9",
+ "code": 11,
  "shell": 1,
- "notes": []
+ "size": 364611,
+ "sha256": "82ca02a91d44540c8ffaf0bbc59b8d9b8a01710bbad22aa3c2e2a928e87cbc54",
+ "signature": "dvqo8ZDBzAL+hyUyl0q/9/duZnYyhyv61BTCNjLY5dNJ+K0zoQX8+PL1+3vhRA5e3LlhTpfYEJHi1CAPnChFedvZ9sGLpyHC80hZXqduWMYvKJT4RSzDem7T2hFq47RLM1EMTaZoddJh/hCZgsTbqVGjI9UK1PkLwALcBf+XLpfQJLS6Uv+X7sLK4PGTNqgtjZkfoLoU8ly5gz1iLZ1S362tZKxpoVJ8U5D+QNgMUw9zvn40BRT05js91QtEDQ/VVZmgcH3AjLxSD8vGoai33Ichtrtf8UG0z+2rTjc0dgYS9Ns5s+wicqL0rCQrgcThuDsqHKy+lgGy6qJCEBpwbQ==",
+ "notes": [
+  "Sunset and Marble look right on buttons, and Ocean and Neon move again",
+  "The Sky board floats on its own island above drifting clouds",
+  "Volcano lava now flows",
+  "Castle towers have arrow slits instead of modern windows",
+  "The pencil draws its heart, the hourglass flips smoothly, and the frog lost its white patch",
+  "Softer, clicky sounds, a coin in your color, steady tile numbers and a Tester mode"
+ ]
 }
