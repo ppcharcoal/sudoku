@@ -13,7 +13,7 @@ const { chromium } = require('playwright'), assert = require('assert'), path = r
   await p.goto('file://' + path.resolve(__dirname, '../app/src/main/assets/index.html')); await p.waitForTimeout(500);
   const calls = n => p.evaluate(n => calls.filter(c => c[0] === n), n), text = s => p.textContent(s), V = await p.evaluate(() => VERSION);
   assert.strictEqual((await calls('started')).length, 1);
-  await p.click('[data-tab=profile]'); await p.waitForTimeout(450); await p.evaluate(() => { document.querySelector('#profile').scrollTop = 99999; });
+  await p.click('[data-tab=profile]'); await p.waitForTimeout(500); await p.click('#toSettings'); await p.waitForTimeout(500); await p.waitForTimeout(450); await p.evaluate(() => { document.querySelector('#profile').scrollTop = 99999; });
   assert.match(await text('#updNow'), new RegExp(V.name));
   const check = async (step, o) => { await p.click('#updCheck'); assert(await p.isDisabled('#updCheck')); await p.evaluate(([s, o]) => say(s, o), [step, o]); await p.waitForTimeout(400); };
   await check('found', { version: V.name, code: V.code }); assert.match(await text('#updText'), /newest release/); assert.deepStrictEqual((await calls('check'))[0], ['check', 'release']);
@@ -29,9 +29,9 @@ const { chromium } = require('playwright'), assert = require('assert'), path = r
   await p.evaluate(() => say('refused', 'content')); await p.waitForTimeout(500); assert.match(await text('#updText'), /safety check/); assert.strictEqual((await calls('restart')).length, 0);
   await check('found', next); await p.click('#updGo'); await p.evaluate(() => say('ready', '')); await p.waitForTimeout(1100);
   assert.strictEqual((await calls('restart')).length, 1); assert(await p.isVisible('#loading'));
-  await p.evaluate(() => { const d = JSON.parse(localStorage.d), s = JSON.parse(d.state); s.last = 1; d.state = JSON.stringify(s); localStorage.d = JSON.stringify(d); Android.save = () => {}; });
+  await p.addInitScript(() => { const load = Android.load; Android.load = k => k === 'state' ? JSON.stringify({ ...JSON.parse(load(k) || '{}'), last: 1, channel: 'testing' }) : load(k); });   // as if version 1 had just updated itself
   await p.reload(); await p.waitForTimeout(600); assert.match(await text('#toast'), /Updated to version/);
-  await p.click('[data-tab=profile]'); await p.waitForTimeout(450);
+  await p.click('[data-tab=profile]'); await p.waitForTimeout(500); await p.click('#toSettings'); await p.waitForTimeout(500); await p.waitForTimeout(450);
   await check('found', { ...next, shell: 2 }); assert.match(await text('#updNotes'), /new app file/); await p.click('#updGo'); assert.strictEqual((await calls('open')).length, 1); assert.strictEqual((await calls('install')).length, 0);
   assert.deepStrictEqual(errors, []); await b.close(); console.log('ok');
 })().catch(e => { console.error(e); process.exit(1); });

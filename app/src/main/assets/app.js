@@ -93,6 +93,7 @@
   function hexOf(a) { return isDark() ? a.dark : a.light; }
   function accentHex() { return hexOf(find(E.ACCENTS, S.accent)); }
   function sideOf(hex) { return hex === '#1d1d1d' ? '#000000' : A.shade(hex, -0.42); }
+  function mix(a, b, t) { return '#' + [1, 3, 5].map(function (i) { var x = parseInt(a.substr(i, 2), 16), y = parseInt(b.substr(i, 2), 16); return ('0' + Math.round(x + (y - x) * t).toString(16)).slice(-2); }).join(''); }
   function applyTheme() {
     var d = isDark(), st = document.documentElement.style, hex = accentHex();
     var rgb = [1, 3, 5].map(function (i) { return parseInt(hex.substr(i, 2), 16); }).join(',');
@@ -104,8 +105,13 @@
     Array.prototype.slice.call(cl).forEach(function (c) { if (/^fx/.test(c)) cl.remove(c); });
     if (a.fx) { cl.add('fx'); cl.add('fx-' + a.fx); if (a.anim) cl.add('fx-anim'); }
     st.setProperty('--tint', 'rgba(' + rgb + ',' + (d ? 0.2 : S.accent === 'mono' ? 0.13 : 0.2) + ')');
+    var tints = d ? { slab: ['#3a3a3a', 0.1], 'slab-side': ['#232323', 0.12], hole: ['#171717', 0.07], 'tile-side': ['#161616', 0.08], track: ['#3a3a3a', 0.12] }
+      : { slab: ['#e2e2e2', 0.07], 'slab-side': ['#adadad', 0.22], hole: ['#c9c9c9', 0.1], 'tile-side': ['#b8b8b8', 0.18], edge: ['#c4c4c4', 0.16], track: ['#d2d2d2', 0.12] };
+    ['slab', 'slab-side', 'hole', 'tile-side', 'edge', 'track'].forEach(function (k) {      // the board and the sides of things take a hint of the color, so they belong to the scene
+      if (S.accent === 'mono' || !tints[k]) st.removeProperty('--' + k); else st.setProperty('--' + k, mix(tints[k][0], hex, tints[k][1]));
+    });
     var css = getComputedStyle(document.documentElement), v = function (n) { return css.getPropertyValue('--' + n).trim(); };
-    Scene.colors({ ink: v('ink'), accent: hex, slab: v('slab'), slabSide: v('slab-side'), hole: v('hole'), wall: d ? '#060606' : '#8f8f8f',
+    Scene.colors({ ink: v('ink'), accent: hex, slab: v('slab'), slabSide: v('slab-side'), hole: v('hole'), wall: d ? '#060606' : S.accent === 'mono' ? '#8f8f8f' : mix('#959595', hex, 0.22),
       fixed: v('fixed'), tile: v('tile'), side: v('tile-side'), shade: v('shade'), dark: d, });
     if (native) native.bars(d);
   }
@@ -135,7 +141,7 @@
     if (!again) {
       drawnFor = look; box.textContent = '';
       var any = el('button', 'place wide'), words = el('span', '', 'Random');
-      words.appendChild(el('small', '', 'A different place for every new game')); any.innerHTML = A.shape(0); any.appendChild(words);
+      words.appendChild(el('small', '', 'A different place for every new game')); any.appendChild(el('span', 'dice1', '?')); any.appendChild(words);
       any.dataset.place = 'random'; box.appendChild(any);
       E.DIFFS.forEach(function (d, i) {
         box.appendChild(el('h3', '', d.name));
@@ -196,7 +202,8 @@
       g.appendChild(el('b', '', d.name));
       g.appendChild(el('small', '', !open ? 'Beat ' + E.DIFFS[i - 1].name + ' to unlock' : n ? 'Beaten ' + n + (n === 1 ? ' time' : ' times') : 'Not beaten yet'));
       b.appendChild(art('art-box', A.shape(i))); b.appendChild(g);
-      b.appendChild(open ? el('span', 'end', '+' + d.xp + ' EXP') : icon('i-lock'));
+      if (open) { var end = b.appendChild(el('span', 'end')); end.appendChild(el('span', '', d.xp + ' EXP')); end.appendChild(el('span', 'coins', E.COINS[i])); }
+      else b.appendChild(icon('i-lock'));
       b.setAttribute('aria-disabled', !open);
       b.onclick = function () { if (open) start(i, true); else { sfx('locked'); replay(b, 'shake', 400); } };
       list.appendChild(b);
@@ -212,7 +219,8 @@
   }
   function disc(accent) {
     var d = el('span', 'disc' + (accent.fx ? ' fx fx-' + accent.fx + (accent.anim ? ' fx-anim' : '') : '')), hex = hexOf(accent);
-    d.style.setProperty('--c', hex); d.style.setProperty('--cs', sideOf(hex));
+    d.style.setProperty('--c', hex); d.style.setProperty('--cs', sideOf(hex)); d.style.setProperty('--on', isDark() ? '#141414' : accent.on || '#ffffff');
+    d.appendChild(el('i', '', String(1 + E.ACCENTS.indexOf(accent) % 9)));
     return d;
   }
   function rewardName(a) { return a.accent ? find(E.ACCENTS, a.accent).name + ' color' : a.avatar ? find(E.AVATARS, a.avatar).name + ' picture' : find(E.FRAMES, a.frame).name + ' frame'; }
@@ -229,11 +237,16 @@
     var list = $('awardList'), group = '', box;
     list.textContent = '';
     $('awardCount').textContent = S.got.length + ' of ' + E.ACHS.length;
+    $('awardBar').style.width = 100 * S.got.length / E.ACHS.length + '%';
     E.ACHS.forEach(function (a) {
       if (a.group !== group) { group = a.group; list.appendChild(el('h2', '', group)); box = list.appendChild(el('div', 'awards')); }
       var row = el('div', 'award' + (has(a) ? ' got' : '')), g = el('span', 'grow'), r = rewardArt(a);
       g.appendChild(el('b', '', a.name));
-      g.appendChild(el('small', '', has(a) ? rewardName(a) + ' unlocked' : a.goal > 1 ? a.how + ', ' + Math.min(a.now(S), a.goal) + ' so far' : a.how));
+      g.appendChild(el('small', '', has(a) ? rewardName(a) + ' unlocked' : a.how));
+      if (!has(a) && a.goal > 1) {
+        var at = Math.min(a.now(S), a.goal), bar = el('span', 'goal'), rail = bar.appendChild(el('span', 'rail'));
+        rail.appendChild(el('i')).style.width = 100 * at / a.goal + '%'; bar.appendChild(el('small', '', at + ' of ' + a.goal)); g.appendChild(bar);
+      }
       if (!has(a)) r.classList.add('locked');
       row.appendChild(achArt(a)); row.appendChild(g); row.appendChild(r);
       box.appendChild(row);
@@ -258,7 +271,12 @@
     options($('accents'), E.ACCENTS, 'accent', function (a) { return disc(a); });
     options($('frames'), E.FRAMES, 'frame', function (f) { var p = el('span', 'pic'); paintPic(p, S.avatar, f.id); return p; });
 
-    renderPlaces(); renderUpdates();
+    var kinds = $('wearKinds'); kinds.textContent = '';
+    Object.keys(NAMES).forEach(function (k) {
+      var b = el('button', '', NAMES[k]); b.setAttribute('aria-pressed', wearKind === k);
+      b.onclick = function () { wearKind = k; renderProfile(); }; kinds.appendChild(b); $('wear-' + k).hidden = wearKind !== k;
+    });
+    if (wearKind === 'place') renderPlaces();
     var box = $('pictures'); box.textContent = '';
     (photo ? ['photo'] : []).concat([0, 1, 2, 3, 4, 5], E.AVATARS.map(function (a) { return a.id; })).forEach(function (o) {
       var open = owns('avatar', o), x = item('avatar', o), b = el('button', 'pick' + (open ? '' : ' locked')), p = el('span', 'pic');
@@ -273,25 +291,28 @@
       };
       box.appendChild(b);
     });
+  }
+  function renderSettings() {
+    var box; renderUpdates();
     box = $('sounds'); box.textContent = '';
     [[true, 'On'], [false, 'Off']].forEach(function (t) {
       var b = el('button', '', t[1]);
       b.setAttribute('aria-pressed', S.sound === t[0]);
-      b.onclick = function () { S.sound = t[0]; save(); Sound.enable(S.sound); sfx('land', 3); renderProfile(); };
+      b.onclick = function () { S.sound = t[0]; save(); Sound.enable(S.sound); sfx('land', 3); renderSettings(); };
       box.appendChild(b);
     });
     box = $('motions'); box.textContent = '';
     [[true, 'Moving'], [false, 'Still']].forEach(function (t) {
       var b = el('button', '', t[1]);
       b.setAttribute('aria-pressed', S.motion === t[0]);
-      b.onclick = function () { S.motion = t[0]; save(); Scene.animate(S.motion); renderProfile(); };
+      b.onclick = function () { S.motion = t[0]; save(); Scene.animate(S.motion); renderSettings(); };
       box.appendChild(b);
     });
     box = $('themes'); box.textContent = '';
     [[null, 'Auto'], ['light', 'Light'], ['dark', 'Dark']].forEach(function (t) {
       var b = el('button', '', t[1]);
       b.setAttribute('aria-pressed', S.theme === t[0]);
-      b.onclick = function () { S.theme = t[0]; save(); applyTheme(); renderProfile(); };
+      b.onclick = function () { S.theme = t[0]; save(); applyTheme(); renderSettings(); };
       box.appendChild(b);
     });
   }
@@ -372,7 +393,7 @@
       save();
     }
     sfx(on ? 'unlock' : 'close'); haptic('tick');
-    applyTheme(); renderProfile(); renderShop(); renderPlaces(); renderUpdates();
+    applyTheme(); renderSettings();
   }
   function updState(busy, say) { updBusy = busy; updSay = say; renderUpdates(); }
   $('updCheck').onclick = function () {
@@ -411,7 +432,7 @@
   $('updLater').onclick = close;
 
   /* ---------- shop ---------- */
-  var shopKind = 'accent', NAMES = { accent: 'Colors', avatar: 'Pictures', frame: 'Frames', place: 'Places' };
+  var shopKind = 'accent', wearKind = 'accent', NAMES = { accent: 'Colors', avatar: 'Pictures', frame: 'Frames', place: 'Places' };
   function preview(kind, id, size) {           // a picture of something to buy
     var box = el('span', 'show');
     if (kind === 'accent') box.appendChild(disc(item('accent', id)));
@@ -430,8 +451,8 @@
     drawnFor = S.accent + isDark(); paintQueue.length = 0;
     KINDS[shopKind].filter(function (x) { return x.price; }).forEach(function (x) {
       var mine = owns(shopKind, x.id), b = el('button', 'item' + (shopKind === 'place' ? ' wide' : '') + (!mine && S.coins < x.price ? ' short' : ''));
-      b.appendChild(preview(shopKind, x.id)); b.appendChild(el('b', '', x.name)); b.appendChild(el('small', '', tagOf(x)));
-      b.appendChild(el('span', 'price coins' + (mine ? ' owned' : ''), mine ? (worn(shopKind, x.id) ? 'In use' : 'Owned') : x.price));
+      b.appendChild(preview(shopKind, x.id)); var words = b.appendChild(el('span', 'words')); words.appendChild(el('b', '', x.name)); if (tagOf(x)) words.appendChild(el('small', '', tagOf(x)));
+      words.appendChild(el('span', 'price coins' + (mine ? ' owned' : ''), mine ? (worn(shopKind, x.id) ? 'In use' : 'Owned') : x.price));
       b.setAttribute('aria-label', x.name + (mine ? ', owned' : ', ' + x.price + ' coins'));
       b.onclick = function () { openItem(shopKind, x.id); };
       grid.appendChild(b);
@@ -493,9 +514,9 @@
   }
 
   /* ---------- navigation ---------- */
-  var SCREENS = { play: renderPlay, awards: renderAwards, shop: renderShop, profile: renderProfile, ranks: renderRanks, game: function () { layout(); renderGame(); } };
+  var SCREENS = { play: renderPlay, awards: renderAwards, shop: renderShop, profile: renderProfile, ranks: renderRanks, settings: renderSettings, game: function () { layout(); renderGame(); } };
   var screen = '', sheet = null;
-  var ORDER = { play: 0, awards: 1, shop: 2, profile: 3, ranks: 4 }, settle = null;
+  var ORDER = { play: 0, awards: 1, shop: 2, profile: 3, ranks: 4, settings: 4 }, settle = null;
   function moveEnd(node, cls, ms, then) {       // play a one-off animation class, then tidy up
     node.classList.add(cls);
     var t = setTimeout(end, ms);
@@ -508,7 +529,7 @@
     var from = screen, slide = !calm && from !== name && from in ORDER && name in ORDER;
     screen = name;
     Object.keys(SCREENS).forEach(function (k) { $(k).hidden = k !== name && !(slide && k === from); });
-    var bar = name === 'game' || name === 'ranks';
+    var bar = name === 'game' || ORDER[name] === 4;
     if (!slide) $('tabs').hidden = bar; else $('tabs').hidden = false;
     $('tabs').classList.toggle('down', bar);
     if (name in ORDER) $('tabs').style.setProperty('--tab', Math.min(3, ORDER[name]));
@@ -521,7 +542,7 @@
     SCREENS[name]();
     if (slide) {                                // both screens move the same way, the scene with the play tab
       var right = ORDER[name] > ORDER[from], a = right ? 'out-left' : 'out-right', b = right ? 'in-right' : 'in-left', ends = [];
-      ends.push(moveEnd($(from), a, 350, function () { if (screen !== from) $(from).hidden = true; if (screen === 'ranks') $('tabs').hidden = true; }));
+      ends.push(moveEnd($(from), a, 350, function () { if (screen !== from) $(from).hidden = true; if (ORDER[screen] === 4) $('tabs').hidden = true; }));
       ends.push(moveEnd($(name), b, 350));
       if (from === 'play') ends.push(moveEnd($('scene'), a, 350, function () { if (screen !== 'play' && screen !== 'game') Scene.on(false); }));
       if (name === 'play') ends.push(moveEnd($('scene'), b, 350));
@@ -583,7 +604,7 @@
   window.onBack = function () {
     if (sheet === 'result' || (screen === 'game' && !sheet)) { toMenu(); return true; }
     if (sheet) { sfx('close'); close(); return true; }
-    if (screen === 'ranks') { show('profile'); return true; }
+    if (ORDER[screen] === 4) { show('profile'); return true; }
     if (screen !== 'play') { show('play'); return true; }
     return false;
   };
@@ -928,7 +949,7 @@
     $('rMistakes').textContent = G.mistakes;
     $('rPoints').textContent = '+' + s.points;
     $('rA').textContent = lv.level; $('rB').textContent = lv.level + 1;
-    $('rXp').textContent = (up ? 'Level up! ' : '') + '+' + d.xp + ' EXP and +' + coins + ' coins' + (G.mistakes ? '' : ', with the no-mistakes bonus');
+    $('rXp').textContent = (up ? 'Level up! ' : '') + '+' + d.xp + ' EXP and +' + coins + ' coins' + (G.mistakes ? '' : '\nHalf as many coins again for no mistakes');
     $('rBar').style.width = (up ? 0 : 100 * lv0.into / lv0.need) + '%';
     $('again').textContent = 'Play another ' + d.name;
     renderUnlocks(fresh, opens, firstWin ? G.diff : null);
@@ -948,10 +969,10 @@
     }
     if (scenes != null) {
       var w = el('div', 'award'), v = el('span', 'grow'), pickIt = el('button', 'btn', 'Choose'), img = el('span', 'reward'), names = [0, 1, 2].map(function (n) { return Scenery.info(scenes, n).name; });
-      img.appendChild(el('canvas')).style.cssText = 'width:52px;height:42px'; Scene.preview(img.firstChild, scenes, 0);
+      img.appendChild(el('canvas')).style.cssText = 'width:52px;height:42px;border-radius:7px'; Scene.preview(img.firstChild, scenes, 0);
       v.appendChild(el('b', '', '3 backgrounds')); v.appendChild(el('small', '', names.join(', ')));
       pickIt.setAttribute('aria-label', 'Choose a background');
-      pickIt.onclick = function () { toMenu(); show('profile'); setTimeout(function () { $('profile').scrollTo({ top: $('placesTitle').offsetTop - 12, behavior: calm ? 'auto' : 'smooth' }); }, 380); };
+      pickIt.onclick = function () { wearKind = 'place'; toMenu(); show('profile'); setTimeout(function () { $('profile').scrollTo({ top: $('placesTitle').offsetTop - 12, behavior: calm ? 'auto' : 'smooth' }); }, 380); };
       w.appendChild(img); w.appendChild(v); w.appendChild(pickIt); box.appendChild(w);
     }
     list.forEach(function (a) {
@@ -991,7 +1012,8 @@
   Array.prototype.forEach.call($('tabs').querySelectorAll('button'), function (b) { b.onclick = function () { if (screen !== b.dataset.tab) show(b.dataset.tab); }; });
   $('toProfile').onclick = function () { show('profile'); };
   $('toRanks').onclick = function () { show('ranks'); };
-  $('ranksBack').onclick = function () { show('profile'); };
+  $('ranksBack').onclick = $('settingsBack').onclick = function () { show('profile'); };
+  $('toSettings').onclick = function () { show('settings'); };
   $('back').onclick = toMenu;
   $('resume').onclick = resume;
   $('newGame').onclick = openNew;
@@ -1001,7 +1023,7 @@
   // Every button without a sound of its own clicks.
   document.addEventListener('click', function (e) {
     var b = e.target.closest('button');
-    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage, #placesList, #pictures, #shopGrid, #shopKinds') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') { sfx('tap'); if (b.closest('#tabs, #toRanks, #ranksBack, #toProfile')) sfx('slide'); }
+    if (b && !b.closest('#tray, #accents, #frames, #sounds, #stage, #placesList, #pictures, #shopGrid, #shopKinds, #wearKinds') && b.id !== 'newGame' && b.getAttribute('aria-disabled') !== 'true') { sfx('tap'); if (b.closest('#tabs, #toRanks, #ranksBack, #toProfile')) sfx('slide'); }
   }, true);
   if (native && native.started) native.started();   // everything above ran, so this version works
   requestAnimationFrame(function () { requestAnimationFrame(function () {  // the first picture is on screen

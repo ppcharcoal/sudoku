@@ -30,6 +30,7 @@ const url = 'file://' + path.resolve(process.env.PAGE || path.join(__dirname, '.
       if (hold) { await page.waitForTimeout(500); await hold(); }
       await touch('touchEnd');
     }
+    const wear = async k => { await page.evaluate(k => { [...document.querySelectorAll('#wearKinds button')].find(b => b.textContent === k).click(); }, k); await page.waitForTimeout(60); };
     const noSideScroll = async () => assert.deepStrictEqual(await page.evaluate(() => [...document.querySelectorAll('.screen:not([hidden])')].filter(e => e.scrollWidth > e.clientWidth + 1).map(e => e.id)), []);
 
     await page.goto(url); await page.waitForTimeout(600); assert(await page.locator('#loading').isHidden());
@@ -161,12 +162,12 @@ const url = 'file://' + path.resolve(process.env.PAGE || path.join(__dirname, '.
     await page.setInputFiles('#photoInput', path.resolve(__dirname, '../app/src/main/res/mipmap-xxxhdpi/ic_launcher.png'));
     await page.waitForTimeout(400); await noSideScroll();
     s = await state(); assert.strictEqual(s.name, 'Maja'); assert.strictEqual(s.avatar, 'photo');
-    await page.tap('#accents .pick[aria-label="Purple, locked"]'); await page.waitForTimeout(250);
+    await wear('Colors'); await page.tap('#accents .pick[aria-label="Purple, locked"]'); await page.waitForTimeout(250);
     assert.strictEqual((await state()).accent, 'orange'); assert.match(await page.textContent('#toast'), /to unlock/); await shot('profile'); await page.waitForTimeout(100);
-    await page.tap('#frames .pick[aria-label=Bronze]'); assert.strictEqual((await state()).frame, 'rank0');
+    await wear('Frames'); await page.tap('#frames .pick[aria-label=Bronze]'); assert.strictEqual((await state()).frame, 'rank0');
 
     // Backgrounds: open for beaten difficulties only, and used in every difficulty.
-    await page.evaluate(() => document.querySelector('[data-place="3/0"]').click()); assert.strictEqual((await state()).place, 'random'); assert.match(await page.textContent('#toast'), /Beat Expert/);
+    await wear('Places'); await noSideScroll(); await page.evaluate(() => document.querySelector('[data-place="3/0"]').click()); assert.strictEqual((await state()).place, 'random'); assert.match(await page.textContent('#toast'), /Beat Expert/);
     await page.evaluate(() => document.querySelector('[data-place="2/1"]').click()); assert.strictEqual((await state()).place, '2/1');
     await page.waitForTimeout(500); await page.evaluate(() => { document.querySelector('#profile').scrollTop = document.querySelector('#placesTitle').offsetTop - 12; }); await page.waitForTimeout(700); await shot('places');
     assert(await page.evaluate(() => { const c = document.querySelector('[data-place="0/1"] canvas'), d = c.getContext('2d').getImageData(150, 120, 1, 1).data; return d[3] > 0; }), 'previews are drawn');
@@ -174,7 +175,9 @@ const url = 'file://' + path.resolve(process.env.PAGE || path.join(__dirname, '.
     await page.tap('#newGame'); await page.waitForTimeout(350); await page.tap('.level >> nth=0'); await page.waitForTimeout(2300);
     assert.strictEqual((await state()).game.diff, 0); assert.strictEqual(await page.evaluate(() => Scene.look().place), 'Oil rig'); await page.tap('#back'); await page.waitForTimeout(900);
     await page.tap('[data-tab=profile]'); await page.waitForTimeout(400);
-    await page.evaluate(() => { document.querySelector('#profile').scrollTop = 99999; }); await page.waitForTimeout(150); await shot('updates');
+    await wear('Pictures'); await noSideScroll(); await page.evaluate(() => { document.querySelector('#profile').scrollTop = 0; });
+    await page.tap('#toSettings'); await page.waitForTimeout(500); await noSideScroll(); assert(await page.locator('#updCheck').isVisible()); assert(await page.locator('#tabs').isHidden()); await shot('settings');
+    await page.tap('#settingsBack'); await page.waitForTimeout(500); assert(await page.locator('#profile').isVisible());
 
     // Version 1 save: stats carry over and earned achievements are credited.
     await restart(() => ({ name: 'Maja', avatar: 2, theme: 'dark', xp: 4200, played: 5.2e7, beaten: [12, 20, 31, 9, 2], game: null,
@@ -202,7 +205,7 @@ const url = 'file://' + path.resolve(process.env.PAGE || path.join(__dirname, '.
     await page.tap('#shopGrid .item[aria-label^="Carnival,"]'); await page.waitForTimeout(300); assert(await page.isDisabled('#itemGo')); assert.match(await page.textContent('#itemGo'), /more coins/); await shot('item-short');
     await page.evaluate(() => onBack()); await page.waitForTimeout(250);
     await page.tap('[data-tab=play]'); await page.waitForTimeout(600); assert.strictEqual(await page.evaluate(() => Scene.look().place), 'Beach'); await shot('beach-menu');
-    await shot('v1-play'); await page.tap('[data-tab=profile]'); await page.tap('#frames .pick[aria-label=Gold]'); await page.tap('#accents .pick[aria-label=Blue]');
+    await shot('v1-play'); await page.tap('[data-tab=profile]'); await wear('Frames'); await page.tap('#frames .pick[aria-label=Gold]'); await wear('Colors'); await page.tap('#accents .pick[aria-label=Blue]');
     await page.waitForTimeout(1000); await page.evaluate(() => { document.querySelector('#profile').scrollTop = 0; }); await shot('profile-dark');
     await page.evaluate(() => { document.querySelector('#profile').scrollTop = 9999; }); await page.waitForTimeout(100); await shot('custom-dark');
     await page.tap('#toRanks'); await page.waitForTimeout(100); await noSideScroll(); await shot('ranks');

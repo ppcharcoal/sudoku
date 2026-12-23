@@ -17,15 +17,15 @@ Drag numbers onto the board, earn Elo and climb five ranks. Works offline and ru
 - A wrong number rattles, hops back to its stack and counts as one mistake.
 - Tap a number to highlight it on the board. Turn on Notes to drop pencil marks instead: the tray turns dark and the tiles become round chips.
 - The menu is there to play with: drag the ground to turn the scene, slide over the board to play its tiles like a xylophone, tap an empty hole to add a tile, and tap the scenery to see what it does. The board there is random and never shows your paused puzzle.
-- Each difficulty has three places, and every new game picks another one: park, cat garden, farm; village, harbor, camp; city, oil rig, factory; mountains, desert, arctic; moon, castle, sky. They take the color of your accent. Moving scenery can be turned off in the Profile tab.
-- Sound can be turned off in the Profile tab.
+- Each difficulty has three places, and every new game picks another one: park, cat garden, farm; village, harbor, camp; city, oil rig, factory; mountains, desert, arctic; moon, castle, sky. They take the color of your accent. Moving scenery can be turned off in Settings.
+- Sound can be turned off in Settings, the button at the top right of Profile.
 - The back arrow pauses the game. Continue it from the menu at any time, even after closing the app. The clock only runs while the board is open.
 
 - Beating a difficulty for the first time unlocks its three backgrounds. Choose one, or a place from the shop, in the Profile tab to use it in every game, or leave it on Random.
 
 ## Updates
 
-Profile, Updates, Check for updates fetches a new version straight into the app, without a new APK. This needs the repository to be public.
+Profile, Settings, Check for updates fetches a new version straight into the app, without a new APK. This needs the repository to be public.
 
 - **Release** versions are approved. **Testing** versions arrive first; pick the channel under the button. The newest testing APK is [updates/sudoku-testing.apk](updates/sudoku-testing.apk).
 - `./publish.sh testing` publishes the current code as a testing version. `./publish.sh release` approves the newest testing version, so everybody gets exactly the file that was tested.

@@ -20,6 +20,7 @@
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.500v15L19.500 12 7 4.500Z"/></symbol>
     <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.500 2.600 5.500 6 .8-4.400 4.200 1.100 6L12 17.100 6.700 20l1.100-6L3.400 9.800l6-.8L12 3.500Z"/></symbol>
     <symbol id="i-bag" viewBox="0 0 24 24"><path d="M5 8.500h14l-1.200 11.500H6.200L5 8.500ZM9 8.500V7a3 3 0 0 1 6 0v1.500"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><path d="M4 7h9m5 0h2M4 17h2m5 0h9"/><circle cx="15.500" cy="7" r="2.500"/><circle cx="8.500" cy="17" r="2.500"/></symbol>
     <symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.8-4 3.700-6 7.500-6s6.700 2 7.500 6"/></symbol>
   </defs>
 </svg>
@@ -45,6 +46,7 @@
 <!-- Achievements -->
 <main id="awards" class="screen tabbed scroll" hidden>
   <header class="head"><h1>Awards</h1><span id="awardCount" class="count"></span></header>
+  <span class="rail big"><i id="awardBar"></i></span>
   <div id="awardList"></div>
 </main>
 
@@ -58,7 +60,7 @@
 
 <!-- Profile -->
 <main id="profile" class="screen tabbed scroll" hidden>
-  <header class="head"><h1>Profile</h1></header>
+  <header class="head"><h1>Profile</h1><button id="toSettings" class="icon" aria-label="Settings"><svg><use href="#i-gear"/></svg></button></header>
   <div class="me">
     <span class="pic big" id="pic"></span>
     <input id="name" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Your name" enterkeyhint="done">
@@ -75,15 +77,26 @@
     <div><dd id="sTime"></dd><dt>Time played</dt></div>
     <div><dd id="sElo"></dd><dt>Elo</dt></div>
   </dl>
-  <h2>Color</h2><div id="accents" class="picks"></div>
-  <h2>Frame</h2><div id="frames" class="picks wide"></div>
-  <h2 id="placesTitle">Background</h2><div id="placesList"></div>
-  <h2>Picture</h2><div id="pictures" class="picks"></div>
-  <input id="photoInput" type="file" accept="image/*" hidden>
-  <button id="photoBtn" class="btn">Choose a photo</button>
-  <h2>Sound</h2><div id="sounds" class="segment pair"></div>
-  <h2>Motion</h2><div id="motions" class="segment pair"></div>
-  <h2>Theme</h2><div id="themes" class="segment"></div>
+  <h2 id="placesTitle">Customize</h2>
+  <div id="wearKinds" class="segment four"></div>
+  <div id="wear-accent"><div id="accents" class="picks"></div></div>
+  <div id="wear-avatar" hidden>
+    <div id="pictures" class="picks"></div>
+    <input id="photoInput" type="file" accept="image/*" hidden>
+    <button id="photoBtn" class="btn">Choose a photo</button>
+  </div>
+  <div id="wear-frame" hidden><div id="frames" class="picks wide"></div></div>
+  <div id="wear-place" hidden><div id="placesList"></div></div>
+</main>
+
+<!-- Settings, opened from Profile -->
+<main id="settings" class="screen scroll under-profile" hidden>
+  <header class="topbar"><button class="icon" id="settingsBack" aria-label="Back to profile"><svg><use href="#i-back"/></svg></button><h1>Settings</h1></header>
+  <div class="card rows">
+    <div class="setrow"><b>Sound</b><div id="sounds" class="segment pair"></div></div>
+    <div class="setrow"><b>Motion</b><div id="motions" class="segment pair"></div></div>
+    <div class="setrow"><b>Theme</b><div id="themes" class="segment"></div></div>
+  </div>
   <h2>Updates</h2>
   <p class="note" id="updNow"></p>
   <button id="updCheck" class="btn"></button>
@@ -94,7 +107,7 @@
 </main>
 
 <!-- Ranks, opened from Profile -->
-<main id="ranks" class="screen scroll" hidden>
+<main id="ranks" class="screen scroll under-profile" hidden>
   <header class="topbar"><button class="icon" id="ranksBack" aria-label="Back to profile"><svg><use href="#i-back"/></svg></button><h1>Ranks</h1></header>
   <div id="rankLine" class="rankline"></div>
   <h2>How Elo works</h2>

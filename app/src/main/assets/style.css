@@ -131,8 +131,8 @@ small { font-size: 14px; color: var(--muted); }
 .segment [aria-pressed=true] { background: var(--card); box-shadow: 0 3px 0 var(--tile-side); color: var(--accent); font-weight: 700; }
 
 /* Ranks */
-#ranks { padding: 0 20px 28px; }
-#ranks .topbar { margin: 0 -12px; } #ranks h1 { font-size: 24px; text-align: center; }
+.under-profile { padding: 0 20px 28px; }
+.under-profile .topbar { margin: 0 -12px; } .under-profile h1 { font-size: 24px; text-align: center; }
 .rankline > div { display: flex; align-items: center; gap: 16px; min-height: 92px; position: relative; }
 .rankline > div:not(:last-child)::before { content: ""; position: absolute; left: 35px; top: 50%; height: 100%; width: 10px; background: var(--track); }
 .rankline .past::before { background: var(--accent) !important; }
@@ -382,7 +382,7 @@ small { font-size: 14px; color: var(--muted); }
 @keyframes paint-sheen { 0% { background-position: 140% 0, 0 0; } 55%, 100% { background-position: -40% 0, 0 0; } }
 @keyframes paint-flow { from { background-position: var(--from, 0 0); } to { background-position: var(--flow); } }
 @keyframes paint-hum { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.22) saturate(1.15); } }
-:root.fx-neon .btn.primary, .disc.fx-neon { box-shadow: 0 5px 0 var(--accent-side), 0 0 16px rgba(255, 63, 216, .55); }
+:root.fx-neon .btn.primary { box-shadow: 0 5px 0 var(--accent-side), 0 0 16px rgba(255, 63, 216, .55); }
 
 /* Picture backgrounds match the plain pictures */
 :root { --av-bg1: #3b3b3b; --av-bg2: #1d1d1d; --av-dot: rgba(255,255,255,.75); } :root.dark { --av-bg1: #ffffff; --av-bg2: #dcdcdc; --av-dot: #9aa3b2; }
@@ -400,10 +400,9 @@ small { font-size: 14px; color: var(--muted); }
 /* Coins and the shop */
 .logo { font-size: 34px; letter-spacing: -.04em; }
 .coins { display: inline-flex; align-items: center; gap: 5px; font-weight: 800; font-variant-numeric: tabular-nums; margin-right: 6px; }
-.coins::before { content: ""; width: 15px; height: 15px; border-radius: 50%; flex: none;     /* the coin takes the equipped color */
-  background: radial-gradient(circle at 36% 32%, rgba(255,255,255,.6), rgba(255,255,255,0) 52%), radial-gradient(circle, rgba(0,0,0,0) 54%, rgba(0,0,0,.18) 56%, rgba(0,0,0,.18) 64%, rgba(0,0,0,0) 66%), var(--accent);
-  box-shadow: inset 0 0 0 1.500px rgba(0,0,0,.22), 0 2px 0 var(--accent-side); }
-:root.fx .coins::before { background-image: radial-gradient(circle at 36% 32%, rgba(255,255,255,.6), rgba(255,255,255,0) 52%), radial-gradient(circle, rgba(0,0,0,0) 54%, rgba(0,0,0,.18) 56%, rgba(0,0,0,.18) 64%, rgba(0,0,0,0) 66%), var(--paint); background-size: 100% 100%, 100% 100%, var(--paint-size, 100% 100%); }
+.coins::before { content: ""; width: 17px; height: 17px; border-radius: 50%; flex: none; margin-bottom: 2px;     /* a token with a tile stamped in it, in the equipped color */
+  background: linear-gradient(var(--on-accent), var(--on-accent)) center / 36% 36% no-repeat, var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent), inset 0 0 0 2.5px var(--on-accent), 0 2px 0 var(--accent-side); }
 .coins.big { font-size: 20px; margin: 0; } .coins.big::before { width: 20px; height: 20px; }
 .segment.four { grid-template-columns: repeat(4, 1fr); margin: 14px 0 16px; } .segment.four button { font-size: 15px; }
 .shopgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
@@ -419,7 +418,57 @@ small { font-size: 14px; color: var(--muted); }
 .itemshow { display: grid; place-items: center; min-height: 150px; } .itemshow .pic { width: 150px; height: 150px; } .itemshow .disc { width: 104px; height: 104px; }
 .itemshow canvas { width: 100%; max-width: 360px; height: auto; aspect-ratio: 5 / 4; border-radius: 12px; }
 .center { text-align: center; }
-#vignette { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(0,0,0,0) 30%, rgba(0,0,0,.16) 100%); }
-:root.dark #vignette { background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(0,0,0,0) 30%, rgba(0,0,0,.5) 100%); }
+#vignette { position: fixed; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(0,0,0,0) 30%, rgba(0,0,0,.07) 100%); }
+:root.dark #vignette { background: radial-gradient(circle at var(--vx, 50%) var(--vy, 50%), rgba(0,0,0,0) 30%, rgba(0,0,0,.4) 100%); }
 .pic > i.av-host { background: none; } .pic > i.av-host > svg { width: 100%; height: 100%; }
 @keyframes tilt { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+
+/* ---------- 3.0: one visual language. Everything you can pick up is a tile, and everything raised has the same side. ---------- */
+/* Color swatches are number tiles in that color */
+.disc { border-radius: 24%; display: grid; place-items: center; color: var(--on); box-shadow: 0 4px 0 var(--cs), 2px 7px 5px var(--shade); container-type: size; }
+.disc > i { font: 800 54cqh/1 "Overpass Variable", sans-serif; padding-top: .14em; }
+.reward .disc { width: 32px; height: 32px; box-shadow: 0 3px 0 var(--cs); }
+.pick .disc { width: 44px; height: 44px; margin-top: -4px; }
+
+/* The name of the game is a tile too, and the player's corner is a raised card */
+.logo { min-width: 52px; height: 48px; padding: 7px 9px 0; border-radius: 12px; background: var(--ink); color: var(--bg); display: grid; place-items: center; font-size: 28px; font-weight: 900; line-height: 1; box-shadow: 0 5px 0 #8a8a8a, 3px 9px 8px var(--shade); }
+:root.dark .logo { box-shadow: 0 5px 0 #7c7c7c, 3px 9px 8px var(--shade); }
+.mini { height: 48px; padding: 0 3px 0 14px; border-radius: 12px; background: var(--card); box-shadow: 0 5px 0 var(--edge), 3px 9px 8px var(--shade); gap: 10px; transition: transform .07s, box-shadow .07s; }
+.mini:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--edge); }
+.mini .coins, .mini #miniLevel { padding-top: 3px; } .mini .coins { margin: 0; } .mini .coins::before { margin-bottom: 5px; } .mini .pic { width: 46px; height: 46px; }
+
+/* Locked things stay recognizable, with a small lock in the corner */
+.pick.locked > :first-child { opacity: .5; }
+.pick .lock { right: 0; bottom: 0; width: 22px; height: 22px; padding: 4px; border-radius: 7px; background: var(--card); fill: none; stroke: var(--ink); stroke-width: 3; box-shadow: 0 2px 0 var(--edge); }
+.picks.wide .pick .lock { right: 5px; bottom: 5px; }
+.reward.locked { opacity: .5; }
+.pick[aria-pressed=true] { background: var(--card); box-shadow: 0 4px 0 var(--edge), inset 0 0 0 3px var(--accent); }
+.place[aria-pressed=true] { outline-color: var(--accent); }
+
+/* Awards */
+.rail { border-radius: 5px; overflow: hidden; } .route .rail { border-radius: 0; }
+.rail.big { flex: none; margin: 8px 0 0; height: 10px; } .goal { display: flex; align-items: center; gap: 10px; margin-top: 4px; } .goal .rail { height: 6px; margin: 0; } .goal small { font-size: 13px; line-height: 1; padding-top: 3px; min-width: 62px; text-align: right; }
+
+/* Shop: picture and price side by side, so a whole shelf fits on the screen */
+.item:not(.wide) { grid-template-columns: auto 1fr; align-items: center; justify-items: start; gap: 10px; text-align: left; padding: 10px; min-height: 92px; }
+.item:not(.wide) .show { width: 72px; height: 72px; margin: 0; } .item:not(.wide) .show .pic { width: 72px; height: 72px; } .item:not(.wide) .show .disc { width: 52px; height: 52px; margin-top: -4px; }
+.words { display: grid; justify-items: start; min-width: 0; } .item.wide .words { width: 100%; grid-template-columns: 1fr auto; align-items: center; padding: 0 6px; } .item.wide .price { margin: 0; }
+.item small { min-height: 0; } .item .price { margin-right: 0; } .item.wide .show canvas { aspect-ratio: 2 / 1; object-fit: cover; }
+.itemshow .disc { width: 96px; height: 96px; box-shadow: 0 9px 0 var(--cs), 5px 18px 14px var(--shade); }
+
+/* New game */
+.level .end { display: grid; justify-items: end; gap: 1px; font-size: 15px; } .level .end .coins { margin: 0; }
+
+/* Settings */
+.rows { padding: 4px 14px; } .setrow { display: grid; grid-template-columns: 76px 1fr; align-items: center; gap: 12px; padding: 12px 0; } .setrow + .setrow { border-top: 2px solid var(--line); }
+.setrow b { font-size: 17px; padding-top: 3px; } .setrow .segment button { min-height: 40px; }
+.under-profile > .card:first-of-type { margin-top: 12px; }
+#updNow { margin-bottom: 10px; } #updText:not(:empty) { margin-top: 8px; } #channels { margin-top: 14px; } #updWhich { margin-top: 8px; } #testerBox h2 { margin: 24px 0 12px; } #testerBox p { margin-top: 8px; }
+#wearKinds { margin-top: 0; }
+
+@media (max-width: 350px) { .item:not(.wide) { gap: 7px; padding: 8px; } .item:not(.wide) .show, .item:not(.wide) .show .pic { width: 54px; height: 54px; } .item:not(.wide) .show .disc { width: 44px; height: 44px; } .item b { font-size: 14px; } .segment.four button { font-size: 13px; } #miniLevel { font-size: 14px; } .setrow { grid-template-columns: 58px 1fr; } }
+
+.dice1 { width: 36px; height: 36px; margin: 0 4px 3px; flex: none; border-radius: 24%; display: grid; place-items: center; padding-top: 4px; background: var(--ink); color: var(--bg); font-size: 20px; font-weight: 800; line-height: 1; box-shadow: 0 3px 0 #8a8a8a; }
+/* In the dark, what is chosen is still the raised, lighter part */
+:root.dark .segment { background: var(--hole); } :root.dark .segment [aria-pressed=true] { background: #3a3a3a; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 3px 0 #050505; }
+#rXp { white-space: pre-line; }

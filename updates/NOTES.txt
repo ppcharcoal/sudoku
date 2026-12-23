@@ -1,6 +1,7 @@
-Sunset and Marble look right on buttons, and Ocean and Neon move again
-The Sky board floats on its own island above drifting clouds
-Volcano lava now flows
-Castle towers have arrow slits instead of modern windows
-The pencil draws its heart, the hourglass flips smoothly, and the frog lost its white patch
-Softer, clicky sounds, a coin in your color, steady tile numbers and a Tester mode
+A cleaner look: colors are number tiles, coins are stamped tokens, and the board takes a hint of your color
+Profile is shorter, with tabs for colors, pictures, frames and places
+Sound, motion, theme and updates have their own Settings page, top right in Profile
+The shop fits a whole shelf on one screen
+Awards show how far along you are
+Calmer ground in every place, and better lava
+Trains and animals no longer run through houses during a game
