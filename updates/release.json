@@ -1,16 +1,17 @@
 {
- "version": "2.9",
- "code": 11,
+ "version": "3.0",
+ "code": 12,
  "shell": 1,
- "size": 364611,
- "sha256": "82ca02a91d44540c8ffaf0bbc59b8d9b8a01710bbad22aa3c2e2a928e87cbc54",
- "signature": "dvqo8ZDBzAL+hyUyl0q/9/duZnYyhyv61BTCNjLY5dNJ+K0zoQX8+PL1+3vhRA5e3LlhTpfYEJHi1CAPnChFedvZ9sGLpyHC80hZXqduWMYvKJT4RSzDem7T2hFq47RLM1EMTaZoddJh/hCZgsTbqVGjI9UK1PkLwALcBf+XLpfQJLS6Uv+X7sLK4PGTNqgtjZkfoLoU8ly5gz1iLZ1S362tZKxpoVJ8U5D+QNgMUw9zvn40BRT05js91QtEDQ/VVZmgcH3AjLxSD8vGoai33Ichtrtf8UG0z+2rTjc0dgYS9Ns5s+wicqL0rCQrgcThuDsqHKy+lgGy6qJCEBpwbQ==",
+ "size": 375697,
+ "sha256": "e162bdb8a17377585df1a9cb373af72371a46fb4819eb39d864094c633f578d1",
+ "signature": "T968kd2u7EbDNCyZmA/iEk3YHF8nwKm9BQltGyqb635m+M7271xRv6WscLi1TEJpyElMJ+wXtNQZ3B/KrnaEJ+4MSi9tr0HMLarOSs6ST2Y0BrAnQlhc8d7G3IXy7B7ceB26ysihTh126CWu2vwYxu0BpcRsijWLliW+9smFhwmvhq6B7fRxNsNQgyhC1Csvx9D44HNckUVzDp6JWL8vFAadJLyD71d22wOc2hoHjNETfZOepnFgC528ecFbDGmtp0dLh0G5WEzq3kYveZtufoXnYahdLnvmoo9s2RY3p2YkUWwou4Tq/krUIOvdge13p5ccCQP2G9JG8uthLvvQ5w==",
  "notes": [
-  "Sunset and Marble look right on buttons, and Ocean and Neon move again",
-  "The Sky board floats on its own island above drifting clouds",
-  "Volcano lava now flows",
-  "Castle towers have arrow slits instead of modern windows",
-  "The pencil draws its heart, the hourglass flips smoothly, and the frog lost its white patch",
-  "Softer, clicky sounds, a coin in your color, steady tile numbers and a Tester mode"
+  "A cleaner look: colors are number tiles, coins are stamped tokens, and the board takes a hint of your color",
+  "Profile is shorter, with tabs for colors, pictures, frames and places",
+  "Sound, motion, theme and updates have their own Settings page, top right in Profile",
+  "The shop fits a whole shelf on one screen",
+  "Awards show how far along you are",
+  "Calmer ground in every place, and better lava",
+  "Trains and animals no longer run through houses during a game"
  ]
 }
